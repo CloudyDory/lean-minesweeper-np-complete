@@ -1,0 +1,79 @@
+import Proof.LeanNPHardness.SemanticReduction
+import Proof.LeanNPHardness.FinEncoding
+import Statement.Complexity
+
+set_option backward.isDefEq.respectTransparency false
+
+namespace LeanNPHardness
+
+open Computability
+
+namespace PolytimeManyOneReduction
+
+/-- Forget the machine and runtime evidence. -/
+def toManyOneReduction {α β : Type}
+    {sourceEncoding : FinEncoding α} {targetEncoding : FinEncoding β}
+    {source : Language α} {target : Language β}
+    (reduction :
+      PolytimeManyOneReduction sourceEncoding targetEncoding source target) :
+    ManyOneReduction source target where
+  map := reduction.map
+  correct := reduction.correct
+
+/-- Polynomial-time identity reduction. -/
+noncomputable def refl {α : Type} (encoding : FinEncoding α)
+    (language : Language α) :
+    PolytimeManyOneReduction encoding encoding language language where
+  map := id
+  correct _ := Iff.rfl
+  polytime := ⟨idComputableInPolyTime encoding⟩
+
+/-- Compose polynomial reductions when a checked machine witness for the
+composed map is supplied explicitly.
+
+Closing this witness generically, without relying on mathlib's current
+`proof_wanted` declaration, is the first major project milestone. -/
+def compOfWitness {α β γ : Type}
+    {sourceEncoding : FinEncoding α} {middleEncoding : FinEncoding β}
+    {targetEncoding : FinEncoding γ}
+    {source : Language α} {middle : Language β} {target : Language γ}
+    (first :
+      PolytimeManyOneReduction sourceEncoding middleEncoding source middle)
+    (second :
+      PolytimeManyOneReduction middleEncoding targetEncoding middle target)
+    (polytime :
+      Nonempty
+        (TM2ComputableInPolyTime sourceEncoding targetEncoding
+          (second.map ∘ first.map))) :
+    PolytimeManyOneReduction sourceEncoding targetEncoding source target where
+  map := second.map ∘ first.map
+  correct x := (first.correct x).trans (second.correct (first.map x))
+  polytime := polytime
+
+@[simp]
+theorem refl_map {α : Type} (encoding : FinEncoding α)
+    (language : Language α) (x : α) :
+    (refl encoding language).map x = x :=
+  rfl
+
+@[simp]
+theorem compOfWitness_map {α β γ : Type}
+    {sourceEncoding : FinEncoding α} {middleEncoding : FinEncoding β}
+    {targetEncoding : FinEncoding γ}
+    {source : Language α} {middle : Language β} {target : Language γ}
+    (first :
+      PolytimeManyOneReduction sourceEncoding middleEncoding source middle)
+    (second :
+      PolytimeManyOneReduction middleEncoding targetEncoding middle target)
+    (polytime :
+      Nonempty
+        (TM2ComputableInPolyTime sourceEncoding targetEncoding
+          (second.map ∘ first.map)))
+    (x : α) :
+    (compOfWitness first second polytime).map x =
+      second.map (first.map x) :=
+  rfl
+
+end PolytimeManyOneReduction
+
+end LeanNPHardness
