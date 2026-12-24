@@ -1,6 +1,6 @@
 # Minesweeper consistency is NP-complete
 
-[Evolver](https://math.zero2x.org.cn/math-evolver/) produced this Lean 4 proof in a fully automated run. This repository contains the solver's unmodified submission from iteration 12.
+[Evolver](https://math.zero2x.org.cn/math-evolver/) used [DeepSeek-V4.1-Flash-1214](https://api-docs.deepseek.com/news/news261214/) to produce this Lean 4 proof in a fully automated run. This repository contains the solver's unmodified submission from iteration 12.
 
 Given a rectangular board with some clues revealed, can mines be placed in the covered cells so that every clue counts exactly the mines in its eight neighboring positions?
 
