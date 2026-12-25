@@ -1,3 +1,4 @@
+import Proof.MinesweeperFlatten
 import Proof.MinesweeperFormulaEmitter
 import Proof.MinesweeperFlattenEquiv
 import Proof.MinesweeperRenderSemantic
@@ -15,92 +16,6 @@ open MinesweeperGrid
 open LeanNPHardness.MinesweeperRender
 open LeanNPHardness.MachineTableau
 
-
-private theorem flatten_length_uniform {α : Type} (L : List (List α)) (w : ℕ)
-    (hw : ∀ l ∈ L, l.length = w) :
-    L.flatten.length = L.length * w := by
-  rw [List.length_flatten]
-  have hmap : L.map List.length = List.replicate L.length w := by
-    apply List.ext_getElem
-    · simp
-    · intro i h1 h2
-      rw [List.getElem_map, List.getElem_replicate]
-      have hi : i < L.length := by simpa using h1
-      exact hw L[i] (List.getElem_mem hi)
-  rw [hmap, List.sum_replicate, nsmul_eq_mul]
-  norm_num
-
-private theorem getD_flatten_uniform {α : Type} (L : List (List α)) (w : ℕ)
-    (hw : ∀ l ∈ L, l.length = w) (k : ℕ) (d : α) :
-    L.flatten.getD k d =
-      if h : k < L.length * w then (L.getD (k / w) []).getD (k % w) d else d := by
-  by_cases hw0 : w = 0
-  · subst hw0
-    have hflen : L.flatten = [] := by
-      apply List.eq_nil_iff_forall_not_mem.mpr
-      intro x hx
-      rw [List.mem_flatten] at hx
-      obtain ⟨l, hl, hxl⟩ := hx
-      have := hw l hl
-      simp at this
-      subst this
-      cases hxl
-    simp [hflen]
-  have hwpos : 0 < w := Nat.pos_of_ne_zero hw0
-  induction L generalizing k with
-  | nil => simp
-  | cons head tail ih =>
-      have hh : head.length = w := hw head (by simp)
-      have htail : ∀ l ∈ tail, l.length = w := fun l hl => hw l (by simp [hl])
-      by_cases hk : k < w
-      · have hkh : k < head.length := by omega
-        have hdiv : k / w = 0 := Nat.div_eq_of_lt hk
-        have hmod : k % w = k := Nat.mod_eq_of_lt hk
-        have hbig : k < (head :: tail).length * w := by
-          simp only [List.length_cons]; nlinarith
-        rw [List.flatten_cons, List.getD_append _ _ d k hkh, dif_pos hbig, hdiv, hmod]
-        simp only [List.getD_cons_zero]
-      · have hkge : w ≤ k := Nat.le_of_not_gt hk
-        let k' := k - w
-        have hk' : k = k' + w := (Nat.sub_add_cancel hkge).symm
-        have hdiv : k / w = k' / w + 1 := by
-          rw [hk']
-          have hw' : k' + w = k' + w * 1 := by ring
-          rw [hw']
-          exact Nat.add_mul_div_left k' 1 hwpos
-        have hmod : k % w = k' % w := by
-          rw [hk']
-          have hw' : k' + w = k' + w * 1 := by ring
-          rw [hw']
-          exact Nat.add_mul_mod_self_left k' w 1
-        have hbig : (k < (head :: tail).length * w) ↔ (k' < tail.length * w) := by
-          simp only [List.length_cons, Nat.add_mul, one_mul]
-          omega
-        by_cases hkl : k' < tail.length * w
-        · have hkbig : k < (head :: tail).length * w := hbig.mpr hkl
-          have hstep : k = head.length + k' := by omega
-          rw [List.flatten_cons, dif_pos hkbig, hstep]
-          rw [List.getD_append_right _ _ d _ (by omega)]
-          have hsub : head.length + k' - head.length = k' := by omega
-          rw [hsub]
-          have hi := ih htail k'
-          rw [dif_pos hkl] at hi
-          have hdiv' : (head.length + k') / w = k' / w + 1 := by
-            rw [← hstep]; exact hdiv
-          have hmod' : (head.length + k') % w = k' % w := by
-            rw [← hstep]; exact hmod
-          rw [hdiv', hmod', List.getD_cons_succ, hi]
-        · have hkbig : ¬ k < (head :: tail).length * w := by
-            intro h; exact hkl (hbig.mp h)
-          rw [dif_neg hkbig]
-          have hlen_tail : tail.flatten.length = tail.length * w :=
-            flatten_length_uniform tail w htail
-          rw [List.flatten_cons]
-          have hge : (head ++ tail.flatten).length ≤ k := by
-            rw [List.length_append, hh, hlen_tail]
-            omega
-          rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none hge]
-          simp
 
 theorem matrix_flatten_eq_ofFn {α : Type} (rows cols : ℕ) (f : ℕ → ℕ → α) :
     ((List.ofFn fun r : Fin rows => List.ofFn fun c : Fin cols => f r.val c.val).flatten) =
@@ -123,7 +38,7 @@ theorem matrix_flatten_eq_ofFn {α : Type} (rows cols : ℕ) (f : ℕ → ℕ �
       intro l hl
       rw [List.mem_ofFn] at hl
       obtain ⟨r, rfl⟩ := hl
-      simp [L]
+      simp []
     have hklt : k < rows * cols := by
       have hlen : L.flatten.length = rows * cols := by
         rw [flatten_length_uniform L cols hw, hLlen]
@@ -135,7 +50,7 @@ theorem matrix_flatten_eq_ofFn {α : Type} (rows cols : ℕ) (f : ℕ → ℕ �
       · omega
     have hklt' : k < L.length * cols := by simpa [hLlen] using hklt
     have hget := getD_flatten_uniform L cols hw k (f 0 0)
-    rw [dif_pos hklt'] at hget
+    rw [dite_eq_left hklt'] at hget
     have hr : k / cols < L.length := by
       have := (Nat.div_lt_iff_lt_mul hpos).mpr (by simpa [Nat.mul_comm] using hklt')
       simpa [hLlen] using this
@@ -369,7 +284,7 @@ private theorem glue_decide_eq (p : Prop) [Decidable p] :
     gluePairValue (decide p) (decide p) = if p then 5 else 6 := by
   by_cases h : p <;> simp [h, gluePairValue]
 
-private theorem div8_render (m x : ℕ) (hx : x < 671) :
+private theorem div8_render (m x : ℕ) (_hx : x < 671) :
     (672 * m + x) / 8 = 84 * m + x / 8 := by
   rw [show 672 * m = 8 * (84 * m) by ring]
   exact Nat.mul_add_div (by decide : 0 < 8) (84 * m) x
@@ -551,31 +466,12 @@ theorem fineCell_flatten_vgap_eq
       rw [hglue']
       have hrm : rr % 8 = lr := rfl
       interval_cases lr <;>
-        simp [hlr7, hrm, scanBlockMid, borderGapClue]
+        simp [hlr7, hrm, scanBlockMid]
   rw [hclue]
   unfold tokenOfCell borderGapToken
   simp only [MinesweeperStatement.Token.clue.injEq]
   apply Fin.ext
   exact Nat.mod_eq_of_lt (borderGapClue rr).isLt
-
-private theorem getElem?_flatMap_uniform {α β : Type} (L : List α)
-    (f : α → List β) (D : ℕ) (hf : ∀ x, (f x).length = D)
-    (m i : ℕ) (hm : m < L.length) (hi : i < D) :
-    (L.flatMap f)[m * D + i]? = (f (L[m]'hm))[i]? := by
-  induction L generalizing m with
-  | nil => simp at hm
-  | cons x xs ih =>
-      cases m with
-      | zero =>
-          simp only [List.flatMap_cons, Nat.zero_mul, Nat.zero_add,
-            List.getElem_cons_zero]
-          rw [List.getElem?_append_left (by rw [hf]; exact hi)]
-      | succ m =>
-          simp only [List.flatMap_cons, List.getElem_cons_succ]
-          rw [List.getElem?_append_right (by rw [hf]; rw [Nat.succ_mul]; omega)]
-          rw [hf, show (m + 1) * D + i - D = m * D + i by
-            rw [Nat.succ_mul]; omega]
-          exact ih m (by simpa using hm)
 
 private theorem flatMap_pair_getD (width : ℕ) (f : Fin width → ScanKind)
     (t : ℕ) (ht : t < 2 * width) :
@@ -602,7 +498,7 @@ private theorem flatMap_pair_getD (width : ℕ) (f : Fin width → ScanKind)
   have hparity'' : t / 2 * 2 + t % 2 = t := by
     have h := Nat.div_add_mod t 2
     omega
-  have hget := getElem?_flatMap_uniform L
+  have hget := LeanNPHardness.getElem?_flatMap_uniform L
     (fun j : Fin width => [ScanKind.none, f j]) 2 (by intro j; rfl)
     (m := t / 2) (i := t % 2) hdiv hmod
   have htable :
@@ -623,7 +519,7 @@ private theorem flatMap_pair_getD (width : ℕ) (f : Fin width → ScanKind)
   by_cases hpar : t % 2 = 0
   · simp [hpar]
   · have hidx : t % 2 = 1 := by omega
-    simp [hpar, hidx]
+    simp [hidx]
 
 private theorem scanMacroCols_shape (formula : Formula ℕ) :
     scanMacroCols formula = 2 * (formulaUnarySize formula + 1) + 3 := by
@@ -639,9 +535,9 @@ private theorem formulaScanKinds_even_interior (formula : Formula ℕ)
         else scanKindAt (formula.getD i.val []) (j.val / 2 - 1)
       else .none := by
   unfold formulaScanKinds
-  rw [if_pos (by omega : (2 * i.val) % 2 = 0)]
+  rw [ite_eq_left (by omega : (2 * i.val) % 2 = 0)]
   rw [show (2 * i.val) / 2 = i.val by omega]
-  rw [if_neg hj0, if_neg hjlast]
+  rw [ite_eq_right hj0, ite_eq_right hjlast]
 
 private theorem getD_append {α : Type} (l1 l2 : List α) (i : ℕ) (d : α) :
     (l1 ++ l2).getD i d =
@@ -662,7 +558,7 @@ private theorem getD_cons {α : Type} (a : α) (l : List α) (i : ℕ) (d : α) 
   | zero => simp
   | succ i =>
       have h : ¬ (i + 1) = 0 := by omega
-      simp [h, Nat.add_sub_cancel]
+      simp []
 
 private theorem formulaScanKinds_even_anchor_or_scan (formula : Formula ℕ)
     (i : Fin formula.length) (j : Fin (scanMacroCols formula)) :
@@ -721,14 +617,14 @@ private theorem formulaScanKinds_even_anchor_or_scan (formula : Formula ℕ)
       rw [hif]
       exact get_formulaScanKinds_even_last formula i
     · have hinter := formulaScanKinds_even_interior formula i ⟨jv, hjv⟩ h0 hlast
-      rw [if_neg h0, if_neg hlast]
+      rw [ite_eq_right h0, ite_eq_right hlast]
       exact hinter
 
 private theorem getD_mixed_zero (formula : Formula ℕ) (i : Fin formula.length)
     (hm : hasMixedPolarity (formula.getD i.val []) = true) :
     (clauseScanKinds formula i).getD 0 .none = .anchorFalse := by
   rw [clauseScanKinds_eq_mixed formula i hm]
-  simp [getD_cons]
+  simp []
 
 private theorem getD_mixed_positive (formula : Formula ℕ) (i : Fin formula.length)
     (hm : hasMixedPolarity (formula.getD i.val []) = true) (k : ℕ)
@@ -741,17 +637,17 @@ private theorem getD_mixed_positive (formula : Formula ℕ) (i : Fin formula.len
   change (A ++ B).getD k .none = .none
   rw [getD_append]
   by_cases hk3 : k < 3
-  · rw [if_pos (by simpa [A] using hk3)]
+  · rw [ite_eq_left (by simpa [A] using hk3)]
     have hcases : k = 1 ∨ k = 2 := by omega
-    rcases hcases with rfl | rfl <;> simp [A, getD_cons]
-  · rw [if_neg (by simpa [A] using hk3)]
+    rcases hcases with rfl | rfl <;> simp [A]
+  · rw [ite_eq_right (by simpa [A] using hk3)]
     simp [B]
 
 private theorem getD_nonmixed_zero (formula : Formula ℕ) (i : Fin formula.length)
     (hm : hasMixedPolarity (formula.getD i.val []) = false) :
     (clauseScanKinds formula i).getD 0 .none = .anchorFalse := by
   rw [clauseScanKinds_eq_nonmixed formula i hm]
-  simp [getD_cons]
+  simp []
 
 private theorem getD_nonmixed_last (formula : Formula ℕ) (i : Fin formula.length)
     (hm : hasMixedPolarity (formula.getD i.val []) = false) :
@@ -785,7 +681,7 @@ private theorem getD_nonmixed_last (formula : Formula ℕ) (i : Fin formula.leng
     simp only [List.length_append, List.length_cons, List.length_nil, hpairLen]
     have hshape := scanMacroCols_shape formula
     omega
-  rw [if_neg hgePref]
+  rw [ite_eq_right hgePref]
   have hsub :
       scanMacroCols formula - 1 -
         (([ScanKind.anchorFalse] : List ScanKind) ++ P).length = 1 := by
@@ -825,7 +721,7 @@ private theorem getD_nonmixed_interior (formula : Formula ℕ) (i : Fin formula.
   rw [getD_append]
   by_cases hkpref :
       k < (([ScanKind.anchorFalse] : List ScanKind) ++ P).length
-  · rw [if_pos hkpref]
+  · rw [ite_eq_left hkpref]
     rw [getD_append]
     have hk1 : ¬ k < 1 := by omega
     have hk1' : ¬ k < ([ScanKind.anchorFalse] : List ScanKind).length := by
@@ -834,7 +730,7 @@ private theorem getD_nonmixed_interior (formula : Formula ℕ) (i : Fin formula.
       simp only [List.length_append, List.length_cons, List.length_nil,
         hpairLen] at hkpref
       omega
-    rw [if_neg hk1']
+    rw [ite_eq_right hk1']
     rw [show k - ([ScanKind.anchorFalse] : List ScanKind).length = k - 1 by simp]
     change P.getD (k - 1) ScanKind.none = _
     have hget := flatMap_pair_getD (formulaUnarySize formula + 1)
@@ -843,15 +739,15 @@ private theorem getD_nonmixed_interior (formula : Formula ℕ) (i : Fin formula.
         exact hkP)
     rw [hget]
     by_cases hpar : k % 2 = 0
-    · rw [if_pos hpar]
-      rw [if_neg (show ¬ (k - 1) % 2 = 0 by omega)]
+    · rw [ite_eq_left hpar]
+      rw [ite_eq_right (show ¬ (k - 1) % 2 = 0 by omega)]
       change scanKindAt (formula.getD i.val []) ((k - 1) / 2) =
         scanKindAt (formula.getD i.val []) (k / 2 - 1)
       congr 1
       omega
-    · rw [if_neg hpar]
-      rw [if_pos (show (k - 1) % 2 = 0 by omega)]
-  · rw [if_neg hkpref]
+    · rw [ite_eq_right hpar]
+      rw [ite_eq_left (show (k - 1) % 2 = 0 by omega)]
+  · rw [ite_eq_right hkpref]
     have hge : (([ScanKind.anchorFalse] : List ScanKind) ++ P).length ≤ k :=
       Nat.le_of_not_gt hkpref
     have hsub :
@@ -866,7 +762,7 @@ private theorem getD_nonmixed_interior (formula : Formula ℕ) (i : Fin formula.
         hpairLen] at hge
       have hshape := scanMacroCols_shape formula
       omega
-    rw [if_neg hpar]
+    rw [ite_eq_right hpar]
     simp
 
 theorem clauseScanKinds_apply (formula : Formula ℕ) (i : Fin formula.length)
@@ -881,28 +777,28 @@ theorem clauseScanKinds_apply (formula : Formula ℕ) (i : Fin formula.length)
       else .none := by
   by_cases hm : hasMixedPolarity (formula.getD i.val []) = true
   · by_cases h0 : j.val = 0
-    · rw [h0, if_pos rfl]
+    · rw [h0, ite_eq_left rfl]
       exact getD_mixed_zero formula i hm
-    · rw [if_neg h0]
+    · rw [ite_eq_right h0]
       by_cases hlast : j.val = scanMacroCols formula - 1
-      · rw [if_pos hlast, if_pos hm]
+      · rw [ite_eq_left hlast, ite_eq_left hm]
         exact getD_mixed_positive formula i hm j.val h0 j.isLt
-      · rw [if_neg hlast]
+      · rw [ite_eq_right hlast]
         by_cases hpar : j.val % 2 = 0
-        · rw [if_pos hpar, if_pos hm]
+        · rw [ite_eq_left hpar, ite_eq_left hm]
           exact getD_mixed_positive formula i hm j.val h0 j.isLt
-        · rw [if_neg hpar]
+        · rw [ite_eq_right hpar]
           exact getD_mixed_positive formula i hm j.val h0 j.isLt
   · have hm' : hasMixedPolarity (formula.getD i.val []) = false := by
       cases h : hasMixedPolarity (formula.getD i.val []) <;> simp_all
     by_cases h0 : j.val = 0
-    · rw [h0, if_pos rfl]
+    · rw [h0, ite_eq_left rfl]
       exact getD_nonmixed_zero formula i hm'
-    · rw [if_neg h0]
+    · rw [ite_eq_right h0]
       by_cases hlast : j.val = scanMacroCols formula - 1
       · have hnot : ¬ hasMixedPolarity (formula.getD i.val []) = true := by
           rw [hm']; decide
-        rw [if_pos hlast, if_neg hnot]
+        rw [ite_eq_left hlast, ite_eq_right hnot]
         have hj : j.val = scanMacroCols formula - 1 := hlast
         rw [hj]
         exact getD_nonmixed_last formula i hm'
@@ -910,13 +806,13 @@ theorem clauseScanKinds_apply (formula : Formula ℕ) (i : Fin formula.length)
           have hpos : 0 < scanMacroCols formula := by
             unfold scanMacroCols; omega
           omega
-        rw [if_neg hlast]
+        rw [ite_eq_right hlast]
         rw [getD_nonmixed_interior formula i hm' j.val h0 hlt]
         have hnot : ¬ hasMixedPolarity (formula.getD i.val []) = true := by
           rw [hm']; decide
         by_cases hpar : j.val % 2 = 0
-        · rw [if_pos hpar, if_pos hpar, if_neg hnot]
-        · rw [if_neg hpar, if_neg hpar]
+        · rw [ite_eq_left hpar, ite_eq_left hpar, ite_eq_right hnot]
+        · rw [ite_eq_right hpar, ite_eq_right hpar]
 
 theorem emittedRowKinds_even (formula : Formula ℕ) (i : Fin formula.length) :
     clauseScanKinds formula i =
@@ -984,7 +880,7 @@ theorem fineCell_flatten_hgap_eq
       (by
         have hnot : ¬((672 * br.val + 671) % 8 < 7 ∧
             (672 * bc.val + cc) % 8 < 7) := by
-          rw [hRow7]; omega
+          rw [hRow7]; simp
         exact hnot)
   rw [hcell]
   have hBottomTile :
@@ -1168,7 +1064,7 @@ private theorem flatMap_bitMixedMarker_length_le
   | cons b rest ih =>
       have hb : (bitMixedMarker b).length ≤ 1 := by
         cases b <;> simp [bitMixedMarker]
-        all_goals (split <;> simp)
+        split <;> simp
       simp only [List.flatMap_cons, List.length_append, List.length_cons]
       omega
 
@@ -1312,7 +1208,7 @@ private theorem loop_bound_source
       clausePanelCost family formula ⟨i, h⟩ else 0)
     formula.length (400000 * (N + 1) ^ 2) (by
       intro i hi
-      rw [dif_pos hi]
+      rw [dite_eq_left hi]
       exact clausePanelCost_le_source family formula ⟨i, hi⟩ N hN)
   have hlen' : formula.length + 1 ≤ N + 1 := by omega
   have hNpos : 1 ≤ N + 1 := by omega

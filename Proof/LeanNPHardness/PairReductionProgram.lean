@@ -108,9 +108,9 @@ theorem liftPairAdapter_stepAux {Γ₀ Γ₁ Δ : Type}
         ih (update state) adapterContents
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
-      · simpa only [liftPairAdapterStmt, TM2.stepAux, h, cond_true] using
+      · simpa only [liftPairAdapterStmt, TM2.stepAux, h, Bool.cond_true] using
           ihYes state adapterContents
-      · simpa only [liftPairAdapterStmt, TM2.stepAux, h, cond_false] using
+      · simpa only [liftPairAdapterStmt, TM2.stepAux, h, Bool.cond_false] using
           ihNo state adapterContents
   | goto next =>
       rfl
@@ -510,10 +510,10 @@ theorem liftPairAdapterThenTransfer_stepAux {Γ₀ Γ₁ Δ : Type}
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
       · simpa only [liftPairAdapterThenTransferStmt, TM2.stepAux,
-          pairAdapterControlStateValue_adapter, h, cond_true] using
+          pairAdapterControlStateValue_adapter, h, Bool.cond_true] using
           ihYes state contents
       · simpa only [liftPairAdapterThenTransferStmt, TM2.stepAux,
-          pairAdapterControlStateValue_adapter, h, cond_false] using
+          pairAdapterControlStateValue_adapter, h, Bool.cond_false] using
           ihNo state contents
   | goto next =>
       rfl
@@ -572,10 +572,10 @@ theorem liftPairInputTransferThenReduction_stepAux {Γ₀ Γ₁ Δ : Type}
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
       · simpa only [liftPairInputTransferThenReductionStmt, TM2.stepAux,
-          pairInputTransferControlStateValue_transfer, h, cond_true] using
+          pairInputTransferControlStateValue_transfer, h, Bool.cond_true] using
           ihYes state contents
       · simpa only [liftPairInputTransferThenReductionStmt, TM2.stepAux,
-          pairInputTransferControlStateValue_transfer, h, cond_false] using
+          pairInputTransferControlStateValue_transfer, h, Bool.cond_false] using
           ihNo state contents
   | goto next =>
       simp only [liftPairInputTransferThenReductionStmt, TM2.stepAux,
@@ -635,10 +635,10 @@ theorem liftReductionMachineControl_stepAux {Γ₀ Γ₁ Δ : Type}
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
       · simpa only [liftReductionMachineControlStmt, TM2.stepAux,
-          reductionMachineControlStateValue_machine, h, cond_true] using
+          reductionMachineControlStateValue_machine, h, Bool.cond_true] using
           ihYes state contents
       · simpa only [liftReductionMachineControlStmt, TM2.stepAux,
-          reductionMachineControlStateValue_machine, h, cond_false] using
+          reductionMachineControlStateValue_machine, h, Bool.cond_false] using
           ihNo state contents
   | goto next =>
       rfl

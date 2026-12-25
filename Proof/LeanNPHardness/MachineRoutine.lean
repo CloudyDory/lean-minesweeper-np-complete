@@ -82,8 +82,8 @@ theorem liftStmt_stepAux (lab : Λ₁ → Λ) (st : σ₁ → σ) (proj : σ →
   | branch t a b iha ihb =>
       simp only [liftStmt, TM2.stepAux, hproj]
       cases t v
-      · simp only [cond_false]; exact ihb _ _
-      · simp only [cond_true]; exact iha _ _
+      · simp only [Bool.cond_false]; exact ihb _ _
+      · simp only [Bool.cond_true]; exact iha _ _
   | goto f => simp [liftStmt, TM2.stepAux, hproj, embedCfg]
   | halt => rfl
 
@@ -290,6 +290,7 @@ def dispatchProj (s : Γ k) :
   | Sum.inr ⟨s', v⟩ => if h : s' = s then h ▸ v else (handlers s).init
   | Sum.inl _ => (handlers s).init
 
+omit [DecidableEq K] [Fintype (Γ k)] in
 theorem dispatchProj_inr (s : Γ k) (v : (handlers s).σ) :
     dispatchProj k handlers s (Sum.inr ⟨s, v⟩) = v := by
   simp [dispatchProj]

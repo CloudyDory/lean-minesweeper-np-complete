@@ -1,8 +1,8 @@
+import Proof.MinesweeperFlatten
 import Proof.MinesweeperFormulaSemantics
 
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 10000
-set_option maxHeartbeats 2000000
 
 namespace MinesweeperReductionMachine
 open LeanNPHardness.CNF
@@ -27,7 +27,7 @@ private theorem rep_flatten_getElem? {α : Type} (x : List α) (n k : ℕ) :
       have hmul : (n + 1) * x.length = n * x.length + x.length := Nat.succ_mul n x.length
       by_cases hk : k < x.length
       · have hbig : k < (n + 1) * x.length := by omega
-        rw [if_pos hbig, List.getElem?_append_left (by omega), Nat.mod_eq_of_lt hk]
+        rw [ite_eq_left hbig, List.getElem?_append_left (by omega), Nat.mod_eq_of_lt hk]
       · have hbig : (k < (n + 1) * x.length) ↔ (k - x.length < n * x.length) := by
           have hm := hmul
           have hle : x.length ≤ k := Nat.le_of_not_gt hk
@@ -35,35 +35,16 @@ private theorem rep_flatten_getElem? {α : Type} (x : List α) (n k : ℕ) :
         rw [List.getElem?_append_right (by omega)]
         by_cases hlt : k - x.length < n * x.length
         · have hb : k < (n + 1) * x.length := hbig.mpr hlt
-          rw [if_pos hb]
-          rw [ih (k - x.length), if_pos hlt]
+          rw [ite_eq_left hb]
+          rw [ih (k - x.length), ite_eq_left hlt]
           have hmod : k % x.length = (k - x.length) % x.length := by
             have hkge : x.length ≤ k := Nat.le_of_not_gt hk
             conv_lhs => rw [← Nat.sub_add_cancel hkge]
             rw [Nat.add_mod, Nat.mod_self, Nat.add_zero, Nat.mod_mod]
           rw [hmod]
         · have hb : ¬ k < (n + 1) * x.length := fun h => hlt (hbig.mp h)
-          rw [if_neg hb]
-          rw [ih (k - x.length), if_neg hlt]
-
-private theorem getElem?_flatMap_uniform' {α β : Type} (L : List α)
-    (f : α → List β) (D : ℕ) (hf : ∀ x, (f x).length = D)
-    (m i : ℕ) (hm : m < L.length) (hi : i < D) :
-    (L.flatMap f)[m * D + i]? = (f (L[m]'hm))[i]? := by
-  induction L generalizing m with
-  | nil => simp at hm
-  | cons x xs ih =>
-      cases m with
-      | zero =>
-          simp only [List.flatMap_cons, Nat.zero_mul, Nat.zero_add,
-            List.getElem_cons_zero]
-          rw [List.getElem?_append_left (by rw [hf]; exact hi)]
-      | succ m =>
-          simp only [List.flatMap_cons, List.getElem_cons_succ]
-          rw [List.getElem?_append_right (by rw [hf]; rw [Nat.succ_mul]; omega)]
-          rw [hf, show (m + 1) * D + i - D = m * D + i by
-            rw [Nat.succ_mul]; omega]
-          exact ih m (by simpa using hm)
+          rw [ite_eq_right hb]
+          rw [ih (k - x.length), ite_eq_right hlt]
 
 private theorem blockRowChunk_length' (family : ScanBlockFamily) (kind : ScanKind)
     (rr : Fin blockFineExtent) :
@@ -74,7 +55,7 @@ private theorem blockRowChunk_length' (family : ScanBlockFamily) (kind : ScanKin
 private theorem blockRowChunk_getElem? (family : ScanBlockFamily) (kind : ScanKind)
     (rr : Fin blockFineExtent) (c : ℕ) :
     (blockRowChunk family kind rr true)[c]? =
-      if h : c < 671 then
+      if _h : c < 671 then
         some (tokenOfCell (fineCell (family.block kind).grid rr.val c))
       else if c = 671 then
         some (borderGapToken rr.val)
@@ -88,41 +69,41 @@ private theorem blockRowChunk_getElem? (family : ScanBlockFamily) (kind : ScanKi
   · have hc : c < (List.ofFn fun c : Fin blockFineExtent =>
         tokenOfCell (fineCell (family.block kind).grid rr.val c.val)).length := by
       rw [hlen]; exact h
-    rw [if_pos hc, dif_pos h]
+    rw [ite_eq_left hc, dite_eq_left h]
     rw [List.getElem?_ofFn]
-    rw [dif_pos (by simpa [blockFineExtent] using h)]
+    rw [dite_eq_left (by simpa [blockFineExtent] using h)]
   · have hc : ¬ c < (List.ofFn fun c : Fin blockFineExtent =>
         tokenOfCell (fineCell (family.block kind).grid rr.val c.val)).length := by
       rw [hlen]; exact h
-    rw [if_neg hc, dif_neg h]
-    rw [if_pos (rfl : (true = true))]
+    rw [ite_eq_right hc, dite_eq_right h]
+    rw [ite_eq_left (rfl : (true = true))]
     by_cases heq : c = 671
     · subst heq
-      rw [if_pos rfl, hlen, Nat.sub_self]
-      simp only [List.getElem?_cons_zero, List.getElem?_nil, Option.some.injEq]
-    · rw [if_neg heq]
+      rw [ite_eq_left rfl, hlen, Nat.sub_self]
+      simp only [List.getElem?_cons_zero]
+    · rw [ite_eq_right heq]
       have hsub : c - 671 ≠ 0 := by omega
       rw [hlen]
       simp only [List.getElem?_singleton]
-      rw [if_neg hsub]
+      rw [ite_eq_right hsub]
 
 private theorem blockRowChunk_getElem (family : ScanBlockFamily) (kind : ScanKind)
     (rr : Fin blockFineExtent) (c : ℕ) (hc : c < (blockRowChunk family kind rr true).length) :
     (blockRowChunk family kind rr true)[c]'hc =
-      if h : c < 671 then
+      if _h : c < 671 then
         tokenOfCell (fineCell (family.block kind).grid rr.val c)
       else borderGapToken rr.val := by
   by_cases h : c < 671
-  · rw [dif_pos h]
+  · rw [dite_eq_left h]
     apply getElem_eq_of_getElem?_eq hc
-    rw [blockRowChunk_getElem? family kind rr c, dif_pos h]
-  · rw [dif_neg h]
+    rw [blockRowChunk_getElem? family kind rr c, dite_eq_left h]
+  · rw [dite_eq_right h]
     apply getElem_eq_of_getElem?_eq hc
-    rw [blockRowChunk_getElem? family kind rr c, dif_neg h]
+    rw [blockRowChunk_getElem? family kind rr c, dite_eq_right h]
     have hc7 : c = 671 := by
       have hlen := blockRowChunk_length' family kind rr
       omega
-    rw [if_pos hc7]
+    rw [ite_eq_left hc7]
 
 private theorem fineRowChunks_getElem? (family : ScanBlockFamily) (ks : List ScanKind)
     (rr : Fin blockFineExtent) (c : ℕ) :
@@ -132,7 +113,7 @@ private theorem fineRowChunks_getElem? (family : ScanBlockFamily) (ks : List Sca
       else none := by
   unfold fineRowChunks
   by_cases h : c < 672 * ks.length
-  · rw [dif_pos h]
+  · rw [dite_eq_left h]
     have hdiv : c / 672 < ks.length := by
       have hpos : 0 < 672 := by decide
       exact (Nat.div_lt_iff_lt_mul hpos).mpr (by simpa [Nat.mul_comm] using h)
@@ -140,13 +121,13 @@ private theorem fineRowChunks_getElem? (family : ScanBlockFamily) (ks : List Sca
     have hdecomp : c / 672 * 672 + c % 672 = c := by
       have := Nat.div_add_mod c 672
       omega
-    have hget := getElem?_flatMap_uniform' ks
+    have hget := LeanNPHardness.getElem?_flatMap_uniform ks
       (fun k => blockRowChunk family k rr true) 672
       (fun k => blockRowChunk_length' family k rr)
       (c / 672) (c % 672) hdiv hmod
     rw [hdecomp] at hget
     rw [hget]
-  · rw [dif_neg h]
+  · rw [dite_eq_right h]
     rw [List.getElem?_eq_none]
     change (fineRowChunks family ks rr).length ≤ c
     rw [fineRowChunks_length]
@@ -162,10 +143,10 @@ private theorem fineRowTokens_getElem? (family : ScanBlockFamily) (ks : List Sca
   rw [List.getElem?_dropLast]
   rw [fineRowChunks_length]
   by_cases h : c < 672 * ks.length - 1
-  · rw [if_pos h, dif_pos h]
+  · rw [ite_eq_left h, dite_eq_left h]
     have h' : c < 672 * ks.length := by omega
-    rw [fineRowChunks_getElem? family ks rr c, dif_pos h']
-  · rw [if_neg h, dif_neg h]
+    rw [fineRowChunks_getElem? family ks rr c, dite_eq_left h']
+  · rw [ite_eq_right h, dite_eq_right h]
 
 private theorem fineRowTokens_getElem_interior (family : ScanBlockFamily) (ks : List ScanKind)
     (rr : Fin blockFineExtent) (bc cc : ℕ) (hbc : bc < ks.length) (hcc : cc < 671)
@@ -188,12 +169,12 @@ private theorem fineRowTokens_getElem_interior (family : ScanBlockFamily) (ks : 
         (blockRowChunk family (ks[bc]'hbc) rr true)[cc]'(
           by rw [blockRowChunk_length']; exact hcc672) := by
     apply getElem_eq_of_getElem?_eq hc
-    rw [fineRowTokens_getElem?, dif_pos hlt]
+    rw [fineRowTokens_getElem?, dite_eq_left hlt]
     simp only [hdiv, hmod]
     exact List.getElem?_eq_getElem
       (by rw [blockRowChunk_length']; exact hcc672)
   rw [hget, blockRowChunk_getElem family (ks[bc]'hbc) rr cc _]
-  rw [dif_pos hcc]
+  rw [dite_eq_left hcc]
 
 /-! ## Row equality against the flattened grid -/
 
@@ -205,7 +186,9 @@ theorem fineRowTokens_eq_ofFn (family : ScanBlockFamily) {rows cols : ℕ}
       List.ofFn fun c : Fin (672 * cols - 1) =>
         tokenOfCell (fineCell (family.flatten kindAt)
           (672 * br.val + rr.val) c.val) := by
-  have hrr : rr.val < 671 := by simpa [blockFineExtent] using rr.isLt
+  have hrr : rr.val < 671 := by
+    have hr := rr.isLt
+    simp [blockFineExtent] at hr ⊢
   have hlenRows : (List.ofFn fun bc : Fin cols => kindAt br bc).length = cols := by
     simp
   apply List.ext_getElem
@@ -228,30 +211,35 @@ theorem fineRowTokens_eq_ofFn (family : ScanBlockFamily) {rows cols : ℕ}
     have hlt' : c < 672 * (List.ofFn fun bc : Fin cols => kindAt br bc).length - 1 := by
       simpa [hlenRows] using hlt
     apply getElem_eq_of_getElem?_eq hc₁
-    rw [fineRowTokens_getElem?, dif_pos hlt']
+    rw [fineRowTokens_getElem?, dite_eq_left hlt']
     have hsplit : c = 672 * (c / 672) + c % 672 := by
       have := Nat.div_add_mod c 672; omega
     simp only [List.getElem_ofFn]
     rw [blockRowChunk_getElem?]
     by_cases hcc7 : c % 672 < 671
-    · rw [dif_pos hcc7]
-      simp only [ite_true, Option.some.injEq]
+    · rw [dite_eq_left hcc7]
+      simp only [Option.some.injEq]
       calc tokenOfCell (fineCell (family.block (kindAt br ⟨c / 672, hdec⟩)).grid
               rr.val (c % 672))
           = tokenOfCell (fineCell (family.flatten kindAt) (672 * br.val + rr.val)
               (672 * (c / 672) + c % 672)) := by
             rw [fineCell_flatten_window_eq family kindAt br ⟨c / 672, hdec⟩ rr.val
-              (c % 672) (by simpa [blockFineExtent] using rr.isLt) hcc7]
+              (c % 672) (by
+                have hr := rr.isLt
+                simp [blockFineExtent] at hr ⊢) hcc7]
         _ = tokenOfCell (fineCell (family.flatten kindAt) (672 * br.val + rr.val) c) := by
             conv_rhs => rw [hsplit]
     · have hccEq : c % 672 = 671 := by omega
-      rw [dif_neg hcc7, hccEq]
+      rw [dite_eq_right hcc7, hccEq]
       simp only [ite_true, Option.some.injEq]
       calc (borderGapToken rr.val : MinesweeperStatement.Token)
           = tokenOfCell (fineCell (family.flatten kindAt) (672 * br.val + rr.val)
               (672 * (c / 672) + 671)) :=
             (fineCell_flatten_vgap_eq family kindAt br ⟨c / 672, hdec⟩ rr.val
-              (by simpa [blockFineExtent] using rr.isLt) (by omega : c / 672 + 1 < cols)).symm
+              (by
+                have hr := rr.isLt
+                simp [blockFineExtent] at hr ⊢)
+              (by omega : c / 672 + 1 < cols)).symm
         _ = tokenOfCell (fineCell (family.flatten kindAt) (672 * br.val + rr.val) c) := by
             conv_rhs => rw [hsplit, hccEq]
 
@@ -289,11 +277,11 @@ theorem gapRowTokens_eq_ofFn (family : ScanBlockFamily) {rows cols : ℕ}
       rw [gapRowChunk_length]; rfl
     have hchunk : (gapRowChunk true)[c % 672]? = some (borderGapToken (c % 672)) := by
       unfold gapRowChunk
-      rw [if_pos rfl, List.getElem?_ofFn, dif_pos (by simpa [gapRowChunk_length] using hcc)]
+      rw [ite_eq_left rfl, List.getElem?_ofFn, dite_eq_left (by simpa [gapRowChunk_length] using hcc)]
     have hq : ((List.replicate cols (gapRowChunk true)).flatten)[c]? =
         some (borderGapToken (c % 672)) := by
       rw [rep_flatten_getElem?, hlenGap]
-      rw [if_pos (by omega : c < cols * 672)]
+      rw [ite_eq_left (by omega : c < cols * 672)]
       exact hchunk
     have hflat : (List.replicate cols (gapRowChunk true)).flatten[c]'(
         by rw [repeat_gapRowChunk_flatten_length]; omega) =
@@ -342,75 +330,6 @@ private theorem sum_map_length_ofFn {α : Type} (n w : ℕ) (f : Fin n → List 
       exact hf ⟨i, by simpa using h1⟩
   rw [hmap, List.sum_replicate, nsmul_eq_mul]
   simp
-
-private theorem flatten_eq_flatMap_id {α : Type} (L : List (List α)) :
-    L.flatten = L.flatMap id := by
-  rw [List.flatMap_def, List.map_id]
-
-theorem flatten_getElem?_uniform {α : Type} (L : List (List α)) (w : ℕ)
-    (hw : ∀ l ∈ L, l.length = w) (k : ℕ) :
-    L.flatten[k]? =
-      if h : k < L.length * w then (L.getD (k / w) [])[k % w]? else none := by
-  by_cases hw0 : w = 0
-  · subst hw0
-    have hnil : L.flatten = [] := by
-      apply List.eq_nil_iff_forall_not_mem.mpr
-      intro x hx
-      rw [List.mem_flatten] at hx
-      obtain ⟨l, hl, hxl⟩ := hx
-      have hlen := hw l hl
-      simp at hlen
-      subst hlen
-      cases hxl
-    simp [hnil]
-  have hwpos : 0 < w := Nat.pos_of_ne_zero hw0
-  induction L generalizing k with
-  | nil => simp
-  | cons head tail ih =>
-      have hhead : head.length = w := hw head (by simp)
-      have htail : ∀ l ∈ tail, l.length = w := fun l hl => hw l (by simp [hl])
-      by_cases hk : k < w
-      · have hk' : k < (head :: tail).length * w := by
-          simp only [List.length_cons]; nlinarith
-        rw [dif_pos hk', List.flatten_cons, List.getElem?_append_left (by omega)]
-        have hdiv : k / w = 0 := Nat.div_eq_of_lt hk
-        have hmod : k % w = k := Nat.mod_eq_of_lt hk
-        simp only [hdiv, hmod, List.getD_cons_zero, List.getElem?_cons_zero, Option.some.injEq]
-      · have hkge : w ≤ k := Nat.le_of_not_gt hk
-        have hdivpos : 0 < k / w := Nat.div_pos hkge hwpos
-        have hdiv : k / w = (k - w) / w + 1 := by
-          conv_lhs => rw [← Nat.sub_add_cancel hkge]
-          rw [show k - w + w = (k - w) + w * 1 by ring]
-          exact Nat.add_mul_div_left (k - w) 1 hwpos
-        have hmod : k % w = (k - w) % w := by
-          conv_lhs => rw [← Nat.sub_add_cancel hkge]
-          rw [show k - w + w = (k - w) + w * 1 by ring]
-          exact Nat.add_mul_mod_self_left (k - w) w 1
-        have hbig : (k < (head :: tail).length * w) ↔ (k - w < tail.length * w) := by
-          simp only [List.length_cons, Nat.add_mul, one_mul]
-          omega
-        by_cases hkl : k - w < tail.length * w
-        · have hkbig : k < (head :: tail).length * w := hbig.mpr hkl
-          rw [dif_pos hkbig, List.flatten_cons, List.getElem?_append_right (by omega)]
-          have hsub : k - head.length = k - w := by rw [hhead]
-          rw [hsub]
-          have hgetD : (head :: tail).getD (k / w) [] = tail.getD ((k - w) / w) [] := by
-            rw [hdiv]
-            simp
-          rw [hgetD, hmod]
-          have ih' := ih htail (k - w)
-          rw [dif_pos hkl] at ih'
-          rw [ih']
-        · have hkbig : ¬ k < (head :: tail).length * w := by
-            intro hh; exact hkl (hbig.mp hh)
-          rw [dif_neg hkbig]
-          rw [List.flatten_cons]
-          rw [List.getElem?_append_right (by omega)]
-          have hsub : k - head.length = k - w := by rw [hhead]
-          rw [hsub]
-          have ih' := ih htail (k - w)
-          rw [dif_neg hkl] at ih'
-          rw [ih']
 
 theorem macroFineRows_length (family : ScanBlockFamily) (ks : List ScanKind) :
     (macroFineRows family ks).length = 671 * (672 * ks.length - 1) := by
@@ -469,7 +388,7 @@ theorem macroFineRows_getElem (family : ScanBlockFamily) (ks : List ScanKind)
       rw [List.mem_ofFn] at hl
       obtain ⟨r', rfl⟩ := hl
       exact fineRowTokens_length family ks r')]
-    rw [dif_pos hlt]
+    rw [dite_eq_left hlt]
     have hdiv : (r * (672 * ks.length - 1) + c) / (672 * ks.length - 1) = r := by
       have hpos : 0 < 672 * ks.length - 1 := by
         have h1 : 1 ≤ 672 * ks.length - 1 := by
@@ -487,7 +406,7 @@ theorem macroFineRows_getElem (family : ScanBlockFamily) (ks : List ScanKind)
     rw [hdiv, hmod]
     have hgetD : (List.ofFn fun r' : Fin blockFineExtent =>
         fineRowTokens family ks r').getD r [] = fineRowTokens family ks ⟨r, hr⟩ := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_ofFn, dif_pos (by simpa [blockFineExtent] using hr)]
+      rw [List.getD_eq_getElem?_getD, List.getElem?_ofFn, dite_eq_left (by simpa [blockFineExtent] using hr)]
       rfl
     rw [hgetD]
   exact getElem_eq_of_getElem?_eq _ (by
@@ -572,7 +491,7 @@ theorem macroFineRows_getElem? (family : ScanBlockFamily) (ks : List ScanKind)
           blockFineExtent * (672 * ks.length - 1) :=
         Nat.mul_le_mul_right _ hr'
       omega
-    rw [dif_pos hk]
+    rw [dite_eq_left hk]
     have hdiv : (r * (672 * ks.length - 1) + c) / (672 * ks.length - 1) = r := by
       rw [show r * (672 * ks.length - 1) + c =
           c + (672 * ks.length - 1) * r by ring]
@@ -587,11 +506,11 @@ theorem macroFineRows_getElem? (family : ScanBlockFamily) (ks : List ScanKind)
         fineRowTokens family ks r').getD r [] =
         fineRowTokens family ks ⟨r, by simpa [blockFineExtent] using hr⟩ := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_ofFn,
-        dif_pos (by simpa [blockFineExtent] using hr)]
+        dite_eq_left (by simpa [blockFineExtent] using hr)]
       rfl
     rw [hgetD]
   · have hzero : 672 * ks.length - 1 = 0 := by omega
-    rw [dif_neg (by rw [hlen]; omega)]
+    rw [dite_eq_right (by rw [hlen]; omega)]
     have hnone : (fineRowTokens family ks ⟨r, by simpa [blockFineExtent] using hr⟩)[c]? = none := by
       rw [List.getElem?_eq_none]
       rw [fineRowTokens_length, hzero]
@@ -602,19 +521,19 @@ theorem gapRowTokens_getElem?_at (W c : ℕ) (hc : c < 672 * W - 1) :
     (gapRowTokens W)[c]? = some (borderGapToken (c % 672)) := by
   unfold gapRowTokens
   rw [List.getElem?_dropLast, repeat_gapRowChunk_flatten_length]
-  rw [if_pos hc]
+  rw [ite_eq_left hc]
   have hlen : (gapRowChunk true).length = 672 := by
     rw [gapRowChunk_length]; rfl
   have hchunk : (gapRowChunk true)[c % 672]? = some (borderGapToken (c % 672)) := by
     unfold gapRowChunk
-    rw [if_pos rfl, List.getElem?_ofFn]
+    rw [ite_eq_left rfl, List.getElem?_ofFn]
     have hcc : c % 672 < 672 := Nat.mod_lt _ (by decide)
-    rw [dif_pos (by simpa [gapRowChunk_length] using hcc)]
+    rw [dite_eq_left (by simpa [gapRowChunk_length] using hcc)]
   have hcW : c < 672 * W := by omega
   have hrep : ((List.replicate W (gapRowChunk true)).flatten)[c]? =
       (gapRowChunk true)[c % (gapRowChunk true).length]? := by
     rw [rep_flatten_getElem?, hlen]
-    rw [if_pos (by omega)]
+    rw [ite_eq_left (by omega)]
   rw [hrep, hlen, hchunk]
 
 theorem emittedClausePrefix_length (family : ScanBlockFamily) (formula : Formula ℕ)
@@ -693,7 +612,7 @@ private theorem sum_ite_last (n : ℕ) :
       rw [hns]
       have hlastun : ¬((Fin.last n).val + 1 < n + 1) := by
         simp [Fin.last]
-      rw [if_neg hlastun]
+      rw [ite_eq_right hlastun]
       have hsucc : 1344 * (n + 1) = 1344 * n + 1344 := by ring
       rw [hsucc]
       have hmul : 1344 * n = n * 1344 := Nat.mul_comm 1344 n
@@ -735,9 +654,9 @@ theorem boardRowList_uniform (family : ScanBlockFamily) (formula : Formula ℕ) 
   obtain ⟨i, rfl⟩ := hpanel
   unfold clausePanelRows at hlpanel
   by_cases hmore : i.val + 1 < formula.length
-  · rw [if_pos hmore] at hlpanel
-    simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, List.mem_singleton,
-      not_false_eq_true, true_and] at hlpanel
+  · rw [ite_eq_left hmore] at hlpanel
+    simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, 
+      ] at hlpanel
     rcases hlpanel with ((h | h) | h) | h
     · rw [macroRowsOf, List.mem_ofFn] at h
       obtain ⟨r, rfl⟩ := h
@@ -749,8 +668,8 @@ theorem boardRowList_uniform (family : ScanBlockFamily) (formula : Formula ℕ) 
       rw [fineRowTokens_length, allNoneScanKinds_length]
     · have hl : l = gapRowTokens (scanMacroCols formula) := h.resolve_right (by simp)
       subst hl; exact gapRowTokens_length _
-  · rw [if_neg hmore] at hlpanel
-    simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, List.mem_singleton] at hlpanel
+  · rw [ite_eq_right hmore] at hlpanel
+    simp only [List.mem_append, List.mem_cons, List.mem_nil_iff] at hlpanel
     rcases hlpanel with ((h | h) | h) | h
     · rw [macroRowsOf, List.mem_ofFn] at h
       obtain ⟨r, rfl⟩ := h

@@ -1,8 +1,8 @@
+import Proof.MinesweeperFlatten
 import Proof.MinesweeperFormulaRows
 
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 10000
-set_option maxHeartbeats 2000000
 
 namespace MinesweeperReductionMachine
 open LeanNPHardness.CNF
@@ -11,44 +11,6 @@ open LeanNPHardness.MinesweeperRender
 open MinesweeperStatement
 
 /-! ## The padded row rectangle -/
-
-theorem flatten_length_uniform' {α : Type} (L : List (List α)) (w : ℕ)
-    (hw : ∀ l ∈ L, l.length = w) :
-    L.flatten.length = L.length * w := by
-  rw [List.length_flatten]
-  have hmap : L.map List.length = List.replicate L.length w := by
-    apply List.ext_getElem
-    · simp
-    · intro i h1 h2
-      rw [List.getElem_map, List.getElem_replicate]
-      have hi : i < L.length := by simpa using h1
-      exact hw L[i] (List.getElem_mem hi)
-  rw [hmap, List.sum_replicate, nsmul_eq_mul]
-  simp
-
-theorem flatten_getElem_uniform {α : Type} (L : List (List α)) (w : ℕ)
-    (hw : ∀ l ∈ L, l.length = w) (hpos : 0 < w)
-    (k : ℕ) (hk : k < L.flatten.length) :
-    let hdiv : k / w < L.length := by
-      rw [flatten_length_uniform' L w hw] at hk
-      exact (Nat.div_lt_iff_lt_mul hpos).mpr (by simpa [Nat.mul_comm] using hk)
-    let hmod : k % w < (L[k / w]'hdiv).length := by
-      rw [hw L[k / w] (List.getElem_mem hdiv)]
-      exact Nat.mod_lt _ hpos
-    L.flatten[k]'hk = (L[k / w]'hdiv)[k % w]'hmod := by
-  intro hdiv hmod
-  have hlen : L.flatten.length = L.length * w := flatten_length_uniform' L w hw
-  have hklt : k < L.length * w := by rw [hlen] at hk; exact hk
-  have hq := flatten_getElem?_uniform L w hw k
-  have hget : L.flatten[k]? = some (L.flatten[k]'hk) := List.getElem?_eq_getElem hk
-  have hgetD : L.getD (k / w) [] = L[k / w]'hdiv := by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hdiv]; rfl
-  have hval : (L.getD (k / w) [])[k % w]? = some ((L[k / w]'hdiv)[k % w]'hmod) := by
-    rw [hgetD, List.getElem?_eq_getElem hmod]
-  have hstep : L.flatten[k]? = (L.getD (k / w) [])[k % w]? := by
-    rw [hq, dif_pos hklt]
-  rw [hget, hval] at hstep
-  exact Option.some.inj hstep
 
 /-! ## A padded panel rectangle -/
 
@@ -110,7 +72,7 @@ theorem fullRowList_uniform (family : ScanBlockFamily) (formula : Formula ℕ) :
   obtain ⟨panel, hpanel, hlpanel⟩ := hl
   rw [List.mem_ofFn] at hpanel
   obtain ⟨i, rfl⟩ := hpanel
-  simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, List.mem_singleton] at hlpanel
+  simp only [List.mem_append, List.mem_cons, List.mem_nil_iff] at hlpanel
   rcases hlpanel with ((h | h) | h) | h
   · rw [macroRowsOf, List.mem_ofFn] at h
     obtain ⟨r, rfl⟩ := h
@@ -145,7 +107,7 @@ theorem fullRowList_getElem? (family : ScanBlockFamily) (formula : Formula ℕ)
       have : r.val < 1344 := r.isLt
       nlinarith
     omega
-  rw [flatten_getElem?_uniform _ 1344 hw (1344 * i.val + r.val), dif_pos hlt]
+  rw [flatten_getElem?_uniform _ 1344 hw (1344 * i.val + r.val), dite_eq_left hlt]
   have hdiv : (1344 * i.val + r.val) / 1344 = i.val := by
     rw [show 1344 * i.val + r.val = r.val + 1344 * i.val by ring]
     rw [Nat.add_mul_div_left _ _ hpos, Nat.div_eq_of_lt r.isLt]
@@ -156,7 +118,8 @@ theorem fullRowList_getElem? (family : ScanBlockFamily) (formula : Formula ℕ)
   rw [hdiv, hmod]
   have hgetD : (List.ofFn fun i' : Fin formula.length => fullPanel family formula i').getD i.val [] =
       fullPanel family formula i := by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_ofFn, dif_pos (by simpa using i.isLt)]
+    rw [List.getD_eq_getElem?_getD, List.getElem?_ofFn,
+      dite_eq_left (by simpa using i.isLt)]
     rfl
   rw [hgetD]
 
@@ -194,9 +157,9 @@ theorem fullPanel_row1 (family : ScanBlockFamily) (formula : Formula ℕ)
     unfold fullPanel
     simp [List.append_assoc]
   rw [hchunk]
-  rw [List.getElem?_append, if_pos (by rw [hlenA]; exact hs)]
+  rw [List.getElem?_append, ite_eq_left (by rw [hlenA]; exact hs)]
   unfold macroRowsOf
-  rw [List.getElem?_ofFn, dif_pos (by simpa [blockFineExtent] using hs)]
+  rw [List.getElem?_ofFn, dite_eq_left (by simpa [blockFineExtent] using hs)]
 
 theorem fullPanel_gap1 (family : ScanBlockFamily) (formula : Formula ℕ)
     (i : Fin formula.length) :
@@ -210,8 +173,8 @@ theorem fullPanel_gap1 (family : ScanBlockFamily) (formula : Formula ℕ)
     unfold fullPanel
     simp [List.append_assoc]
   rw [hchunk]
-  rw [List.getElem?_append, if_neg (by simp [hlenA])]
-  rw [List.getElem?_append, if_pos (by simp [hlenA])]
+  rw [List.getElem?_append, ite_eq_right (by simp [hlenA])]
+  rw [List.getElem?_append, ite_eq_left (by simp [hlenA])]
   rw [hlenA, Nat.sub_self, List.getElem?_cons_zero]
 
 theorem fullPanel_row2 (family : ScanBlockFamily) (formula : Formula ℕ)
@@ -228,8 +191,8 @@ theorem fullPanel_row2 (family : ScanBlockFamily) (formula : Formula ℕ)
     unfold fullPanel
     simp [List.append_assoc]
   rw [hchunk]
-  rw [List.getElem?_append, if_neg (by simp [hlenA]; omega)]
-  rw [List.getElem?_append, if_neg (by simp [hlenA]; omega)]
+  rw [List.getElem?_append, ite_eq_right (by simp [hlenA]; omega)]
+  rw [List.getElem?_append, ite_eq_right (by simp [hlenA]; omega)]
   rw [List.getElem?_append]
   have hg : [gapRowTokens (scanMacroCols formula)].length = 1 := rfl
   rw [hg]
@@ -237,9 +200,9 @@ theorem fullPanel_row2 (family : ScanBlockFamily) (formula : Formula ℕ)
       1 = s - 672 := by
     rw [hlenA]; omega
   rw [hsub]
-  rw [if_pos (by rw [hlenC]; omega : s - 672 < (macroRowsOf family (allNoneScanKinds formula)).length)]
+  rw [ite_eq_left (by rw [hlenC]; omega : s - 672 < (macroRowsOf family (allNoneScanKinds formula)).length)]
   unfold macroRowsOf
-  rw [List.getElem?_ofFn, dif_pos (by simpa [blockFineExtent] using (by omega : s - 672 < 671))]
+  rw [List.getElem?_ofFn, dite_eq_left (by simpa [blockFineExtent] using (by omega : s - 672 < 671))]
 
 theorem fullPanel_gap2 (family : ScanBlockFamily) (formula : Formula ℕ)
     (i : Fin formula.length) :
@@ -253,8 +216,8 @@ theorem fullPanel_gap2 (family : ScanBlockFamily) (formula : Formula ℕ)
     unfold fullPanel
     simp [List.append_assoc]
   rw [hchunk]
-  rw [List.getElem?_append, if_neg (by simp [hlenA])]
-  rw [List.getElem?_append, if_neg (by simp [hlenA])]
+  rw [List.getElem?_append, ite_eq_right (by simp [hlenA])]
+  rw [List.getElem?_append, ite_eq_right (by simp [hlenA])]
   rw [List.getElem?_append]
   have hg : [gapRowTokens (scanMacroCols formula)].length = 1 := rfl
   rw [hg]
@@ -262,7 +225,7 @@ theorem fullPanel_gap2 (family : ScanBlockFamily) (formula : Formula ℕ)
       1 = 671 := by
     rw [hlenA]
   rw [hsub]
-  rw [if_neg (by rw [hlenC]; omega)]
+  rw [ite_eq_right (by rw [hlenC]; omega)]
   have hz : 671 - (macroRowsOf family (allNoneScanKinds formula)).length = 0 := by
     rw [hlenC]
   rw [hz, List.getElem?_cons_zero]
@@ -371,7 +334,7 @@ private theorem flatten_ofFn_last_append {α : Type} (n : ℕ) (f : Fin n → Li
   | zero => simp
   | succ n =>
       have hpos : 0 < n + 1 := by omega
-      rw [if_pos hpos]
+      rw [ite_eq_left hpos]
       rw [List.ofFn_succ']
       rw [List.concat_eq_append, List.flatten_append, List.flatten_singleton]
       have hcast : (List.ofFn fun i : Fin n =>
@@ -385,11 +348,11 @@ private theorem flatten_ofFn_last_append {α : Type} (n : ℕ) (f : Fin n → Li
           rw [List.getElem_ofFn, List.getElem_ofFn]
           have hlt : j + 1 < n + 1 := by omega
           simp only [Fin.val_castSucc]
-          rw [if_pos hlt, List.append_nil]
+          rw [ite_eq_left hlt, List.append_nil]
       rw [hcast]
       have hlastun : ¬ ((Fin.last n).val + 1 < n + 1) := by
         simp [Fin.last]
-      rw [if_neg hlastun]
+      rw [ite_eq_right hlastun]
       rw [List.ofFn_succ', List.concat_eq_append,
         List.flatten_append, List.flatten_singleton]
       simp [List.append_assoc]
@@ -421,9 +384,9 @@ theorem boardRowList_eq_fullRowList_dropLast (family : ScanBlockFamily)
     boardRowList family formula = (fullRowList family formula).dropLast := by
   rw [fullRowList_eq_boardRowList_append]
   by_cases hz : 0 < formula.length
-  · rw [if_pos hz]
+  · rw [ite_eq_left hz]
     rw [List.dropLast_concat]
-  · rw [if_neg hz]
+  · rw [ite_eq_right hz]
     rw [List.append_nil]
     have h0 : formula.length = 0 := by omega
     have hlen0 : (boardRowList family formula).length = 0 := by
@@ -463,11 +426,11 @@ theorem boardRowList_getElem_eq_rowOf (family : ScanBlockFamily) (formula : Form
   have hfullr : r < (fullRowList family formula).length := by
     rw [fullRowList_eq_boardRowList_append, List.length_append, hlenb]
     by_cases hpp : 0 < formula.length
-    · rw [if_pos hpp]
+    · rw [ite_eq_left hpp]
       simp only [List.length_singleton]
       have : formula.length - 1 + 1 = formula.length := by omega
       omega
-    · rw [if_neg hpp]
+    · rw [ite_eq_right hpp]
       simp only [List.length_nil, add_zero]
       omega
   have hd : (boardRowList family formula)[r]'hr =
@@ -478,7 +441,7 @@ theorem boardRowList_getElem_eq_rowOf (family : ScanBlockFamily) (formula : Form
     have hq : (boardRowList family formula)[r]? = (fullRowList family formula)[r]? := by
       rw [boardRowList_eq_fullRowList_dropLast]
       rw [List.getElem?_dropLast]
-      rw [if_pos (by rw [fullRowList_length]; omega)]
+      rw [ite_eq_left (by rw [fullRowList_length]; omega)]
     apply getElem_eq_of_getElem?_eq hr
     rw [hq, List.getElem?_eq_getElem hfullr]
   rw [hd]

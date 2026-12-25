@@ -131,7 +131,7 @@ theorem render_litJob (R : Regs) (d : LitDesc) :
   simp only [litJob, render, renderInstr]
   rw [render_append, render_regs]
   simp only [render_marks]
-  cases hp : d.positive <;> simp [renderInstr, litOf, litValue, encodeLiteral, hp]
+  cases hp : d.positive <;> simp [litOf, litValue, encodeLiteral, hp]
 
 theorem render_clauseJob (R : Regs) (c : ClauseDesc) :
     render R (clauseJob c) = (encodeClause (clauseOf R c), R) := by

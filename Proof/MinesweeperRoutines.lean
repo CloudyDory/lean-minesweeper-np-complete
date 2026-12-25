@@ -112,7 +112,7 @@ theorem nonemptyToStack_exits (src dst : K) (yesVal noVal : Γ dst) (S : Stacks 
   simp only [Function.iterate_one]
   change TM2.step (nonemptyToStack src dst yesVal noVal).program ⟨some (), false, S⟩ = _
   cases hsrc : S src with
-  | nil => simp [nonemptyToStack, TM2.step, TM2.stepAux, hsrc, Function.update]
-  | cons a rest => simp [nonemptyToStack, TM2.step, TM2.stepAux, hsrc, Function.update]
+  | nil => simp [nonemptyToStack, TM2.step, TM2.stepAux, hsrc]
+  | cons a rest => simp [nonemptyToStack, TM2.step, TM2.stepAux, hsrc]
 
 end LeanNPHardness.Routines

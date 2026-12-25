@@ -147,7 +147,7 @@ def setWork3 (S : VStacks) (a : Slot) (x : List WorkSym)
 
 theorem setWork_idem (S : VStacks) (s : Slot) (x y : List WorkSym) :
     setWork (setWork S s x) s y = setWork S s y := by
-  simpa [setWork] using Function.update_idem x y S (.work s) (by rfl)
+  simp [setWork]
 
 theorem setWork_comm {S : VStacks} {s t : Slot} (h : s ≠ t)
     (xs ys : List WorkSym) :
@@ -194,21 +194,21 @@ theorem setWork3_override12 (S : VStacks) (a b c : Slot)
       setWork3 S a x' b y' c z := by
   funext k
   rcases k with _ | _ | ⟨s⟩
-  · simp [setWork3, setWork, setWork_input]
-  · simp [setWork3, setWork, setWork_output]
+  · simp [setWork3, setWork]
+  · simp [setWork3, setWork]
   · by_cases hsa : s = a
     · subst hsa
-      simp [setWork3, setWork, setWork3_a, hab, hac, hbc, Ne.symm hab, Ne.symm hac]
+      simp [setWork3, setWork, hab, hac]
     · by_cases hsb : s = b
       · subst hsb
-        simp [setWork3, setWork, setWork3_b, hab, hac, hbc, hsa, Ne.symm hab, Ne.symm hbc]
+        simp [setWork3, setWork, hbc]
       · by_cases hsc : s = c
         · subst hsc
-          simp [setWork3, setWork, setWork3_c, hsa, hsb, hab, hac, hbc,
-            Ne.symm hab, Ne.symm hac]
+          simp [setWork3, setWork, hsa, hsb, 
+            ]
         · have hsba : b ≠ s := fun h => hsb h.symm
           have hsca : c ≠ s := fun h => hsc h.symm
-          simp [setWork3, setWork, hsa, hsb, hsc, hsba, hsca, Function.update]
+          simp [setWork3, setWork, hsa, hsb, hsc, Function.update]
 
 theorem setWork3_update_c (S : VStacks) (a b c : Slot)
     (x y z z' : List WorkSym) :
@@ -238,7 +238,7 @@ theorem setWork3_update_a (S : VStacks) (a b c : Slot)
           rw [setWork3_c S a b s x y z, setWork3_c S a b s x' y z]
         · have hbs : b ≠ s := fun h => hsb h.symm
           have hcs : c ≠ s := fun h => hsc h.symm
-          simp [setWork3, setWork, hsa, hsb, hsc, has, hbs, hcs, Function.update]
+          simp [setWork3, setWork, hsa, hsb, hsc, Function.update]
 
 theorem finishStacks_eq (S : VStacks) (clueValue newFailed : List WorkSym) :
     setWork
@@ -517,7 +517,7 @@ theorem takeMarks_exits (dst : Slot) (n : ℕ) (rest : List (Sum Token Bool)) (S
         simp
       · by_cases hs : s = dst
         · subst hs
-          simp only [T, S₁, setWork, hsub, Function.update_self]
+          simp only [T, S₁, setWork, Function.update_self]
           rw [← unary_append 1 i, Nat.add_comm 1 i, unary_append i 1]
         · simp [T, S₁, setWork, hsub, hs]
     rw [htarget]
@@ -550,7 +550,7 @@ theorem takeMarks_exits (dst : Slot) (n : ℕ) (rest : List (Sum Token Bool)) (S
   simpa only [takeMarks] using key
 
 theorem takeRows_exits (n : ℕ) (rest : List (Sum Token Bool)) (S : VStacks)
-    (hinput : S .input = (List.replicate n (Sum.inl Token.mark)) ++ rest)
+    (_hinput : S .input = (List.replicate n (Sum.inl Token.mark)) ++ rest)
     (hrows : S (.work .rows) = [])
     (hstop : markHead? rest.head? = false) :
     let T : ℕ → VStacks := fun i =>
@@ -560,7 +560,7 @@ theorem takeRows_exits (n : ℕ) (rest : List (Sum Token Bool)) (S : VStacks)
   takeMarks_exits .rows n rest S hrows hstop
 
 theorem takeCols_exits (n : ℕ) (rest : List (Sum Token Bool)) (S : VStacks)
-    (hinput : S .input = (List.replicate n (Sum.inl Token.mark)) ++ rest)
+    (_hinput : S .input = (List.replicate n (Sum.inl Token.mark)) ++ rest)
     (hcols : S (.work .cols) = [])
     (hstop : markHead? rest.head? = false) :
     let T : ℕ → VStacks := fun i =>
@@ -622,9 +622,9 @@ def takeCells : VRoutine :=
   loopWhile .input cellHead? (seq inputToTokens (pushCount .cellCount 1))
 
 theorem takeCells_exits (cells : List Token) (rest : List (Sum Token Bool)) (S : VStacks)
-    (hinput : S .input = cells.map Sum.inl ++ rest)
-    (htokens : S (.work .tokensRev) = [])
-    (hcount : S (.work .cellCount) = [])
+    (_hinput : S .input = cells.map Sum.inl ++ rest)
+    (_htokens : S (.work .tokensRev) = [])
+    (_hcount : S (.work .cellCount) = [])
     (hcells : ∀ t ∈ cells, t = .covered ∨ ∃ k, t = .clue k)
     (hstop : cellHead? rest.head? = false) :
     let T : ℕ → VStacks := fun i =>
@@ -670,9 +670,9 @@ theorem takeCells_exits (cells : List Token) (rest : List (Sum Token Bool)) (S :
         simp
       funext k
       rcases k with _ | _ | ⟨s⟩
-      · simp only [T, S₁, hS₁, setWork, Function.update]
+      · simp only [T, S₁, setWork, Function.update]
         simp
-      · simp only [T, S₁, hS₁, setWork, Function.update]
+      · simp only [T, S₁, setWork, Function.update]
         simp
       · by_cases hs : s = .tokensRev
         · subst hs
@@ -683,9 +683,9 @@ theorem takeCells_exits (cells : List Token) (rest : List (Sum Token Bool)) (S :
           simpa [T, S₁, hS₁, setWork] using hmapTake
         · by_cases hc : s = .cellCount
           · subst hc
-            simp only [T, S₁, hS₁, setWork, Function.update_self]
+            simp only [T, S₁, setWork, Function.update_self]
             rw [← unary_append 1 i, Nat.add_comm 1 i, unary_append i 1]
-          · simp [T, S₁, hS₁, setWork, hs, hc]
+          · simp [T, S₁, setWork, hs, hc]
     rw [htarget]
     convert seq_exits _ _ htok hpush using 1
   have htrue : ∀ i < cells.length, cellHead? ((T i) Stack.input).head? = true := by
@@ -723,9 +723,9 @@ def takeWitness : VRoutine :=
   loopWhile .input bitHead? (seq inputToWitness (pushCount .witCount 1))
 
 theorem takeWitness_exits (bits : List Bool) (rest : List (Sum Token Bool)) (S : VStacks)
-    (hinput : S .input = bits.map Sum.inr ++ rest)
-    (hwit : S (.work .witnessRev) = [])
-    (hcount : S (.work .witCount) = [])
+    (_hinput : S .input = bits.map Sum.inr ++ rest)
+    (_hwit : S (.work .witnessRev) = [])
+    (_hcount : S (.work .witCount) = [])
     (hstop : bitHead? rest.head? = false) :
     let T : ℕ → VStacks := fun i =>
       setWork
@@ -768,9 +768,9 @@ theorem takeWitness_exits (bits : List Bool) (rest : List (Sum Token Bool)) (S :
         simp
       funext k
       rcases k with _ | _ | ⟨s⟩
-      · simp only [T, S₁, hS₁, setWork, Function.update]
+      · simp only [T, S₁, setWork, Function.update]
         simp
-      · simp only [T, S₁, hS₁, setWork, Function.update]
+      · simp only [T, S₁, setWork, Function.update]
         simp
       · by_cases hs : s = .witnessRev
         · subst hs
@@ -781,9 +781,9 @@ theorem takeWitness_exits (bits : List Bool) (rest : List (Sum Token Bool)) (S :
           simpa [T, S₁, hS₁, setWork] using hmapTake
         · by_cases hc : s = .witCount
           · subst hc
-            simp only [T, S₁, hS₁, setWork, Function.update_self]
+            simp only [T, S₁, setWork, Function.update_self]
             rw [← unary_append 1 i, Nat.add_comm 1 i, unary_append i 1]
-          · simp [T, S₁, hS₁, setWork, hs, hc]
+          · simp [T, S₁, setWork, hs, hc]
     rw [htarget]
     convert seq_exits _ _ hbit hpush using 1
   have htrue : ∀ i < bits.length, bitHead? ((T i) Stack.input).head? = true := by
@@ -875,7 +875,7 @@ theorem board_encode_eq (b : Board) :
       List.replicate b.cols Token.mark ++ [Token.separator] ++
       b.cells.map cellToken := by
   cases b
-  simp [Board.encode, encodeUnary, cellToken, List.append_assoc, Function.comp_def]
+  simp [Board.encode, encodeUnary, cellToken, List.append_assoc]
   intro a _
   cases a <;> rfl
 
@@ -988,7 +988,7 @@ theorem parseBoardAndWitness_exits (b : Board) (mines : List Bool) :
     simp [markHead?]
   have stepCols := takeCols_exits b.cols
     (Sum.inl Token.separator :: (cellList.map Sum.inl ++ restWitness))
-    S2 (by simp [S2, S1, setWork, S0, emptyVerifierStacks, restAfterRows]) hcols2 hcolsStop
+    S2 (by simp [S2, S1, setWork, S0, restAfterRows]) hcols2 hcolsStop
   let S3 : VStacks := setWork (Function.update S2 Stack.input restAfterCols) .cols
     (unary b.cols)
   have hstepCols : takeCols.Exits S2 (3 * b.cols + 1) S3 := by
@@ -1030,7 +1030,7 @@ theorem parseBoardAndWitness_exits (b : Board) (mines : List Bool) :
   have hcellsStop : cellHead? restWitness.head? = false := by
     simp [restWitness, cellHead?]
   have stepCells := takeCells_exits cellList restWitness S4
-    (by simp [S4, S3, S2, S1, setWork, S0, emptyVerifierStacks, input, restAfterRows,
+    (by simp [S4, S3, S2, S1, setWork, S0, input, restAfterRows,
       restAfterCols, restWitness, cellList])
     hS4tokens hS4count hcellsProp hcellsStop
   let S5 : VStacks :=
@@ -1066,7 +1066,7 @@ theorem parseBoardAndWitness_exits (b : Board) (mines : List Bool) :
     simp [S5, S4, S3, S2, S1, setWork, S0, emptyVerifierStacks]
   have hbitStop : bitHead? (([] : List (Sum Token Bool)).head?) = false := by simp [bitHead?]
   have stepWitness := takeWitness_exits mines [] S5
-    (by simp [S5, S4, S3, S2, S1, setWork, S0, emptyVerifierStacks, input, restAfterRows,
+    (by simp [S5, S4, S3, S2, S1, setWork, S0, input, restAfterRows,
       restAfterCols, restWitness, cellList])
     hS5witnessRev hS5witCount hbitStop
   let S6 : VStacks :=
@@ -1142,7 +1142,7 @@ theorem parseBoardAndWitness_exits (b : Board) (mines : List Bool) :
   have hinit : emptyVerifierStacks
       ((PairEncoding.finEncoding Board.finEncoding
         EncodedLanguage.certificateEncoding).encode (b, mines)) = S0 := by
-    simp [S0, emptyVerifierStacks, input, restAfterRows, restAfterCols, restWitness,
+    simp [S0, input, restAfterRows, restWitness,
       cellList, verifier_input_eq, List.map_append, List.append_assoc]
   rw [hinit]
   let combined := seq_exits _ _ hstepRows <|
@@ -1189,9 +1189,9 @@ def compareCounts (a b : Slot) : VRoutine :=
     (ifNonempty b pushFailure vSkip)
 
 private theorem compareBody_exits_true (a b : Slot) (S : VStacks)
-    (ha : S (.work a) ≠ []) (hb : S (.work b) ≠ [])
+    (_ha : S (.work a) ≠ []) (hb : S (.work b) ≠ [])
     (hcond : S (.work .condition) = [])
-    (hab : a ≠ b) (hac : a ≠ .condition) (hbc : b ≠ .condition) :
+    (hab : a ≠ b) (hac : a ≠ .condition) (_hbc : b ≠ .condition) :
     (compareBody a b).Exits S 4
       (setWork
         (setWork S a (S (.work a)).tail) b (S (.work b)).tail) := by
@@ -1219,10 +1219,10 @@ private theorem compareBody_exits_true (a b : Slot) (S : VStacks)
   simpa [compareBody, setWork, Nat.add_assoc] using combined
 
 private theorem compareBody_exits_false (a b : Slot) (S : VStacks)
-    (ha : S (.work a) ≠ []) (hb : S (.work b) = [])
+    (_ha : S (.work a) ≠ []) (hb : S (.work b) = [])
     (hcond : S (.work .condition) = [])
-    (hab : a ≠ b) (haf : a ≠ .failed) (hbf : b ≠ .failed)
-    (hac : a ≠ .condition) (hbc : b ≠ .condition) :
+    (hab : a ≠ b) (haf : a ≠ .failed) (_hbf : b ≠ .failed)
+    (hac : a ≠ .condition) (_hbc : b ≠ .condition) :
     (compareBody a b).Exits S 4
       (setWork
         (setWork S a (S (.work a)).tail)
@@ -1257,7 +1257,7 @@ private theorem compareLoop_exits (a b : Slot) (m n : ℕ) (S : VStacks)
     (hab : a ≠ b) (haf : a ≠ .failed) (hbf : b ≠ .failed)
     (hac : a ≠ .condition) (hbc : b ≠ .condition)
     (hfc : Slot.failed ≠ Slot.condition) :
-    let T : ℕ → VStacks := fun i =>
+    let _T : ℕ → VStacks := fun i =>
       setWork
         (setWork (setWork S a ((unary m).drop i)) b ((unary n).drop i))
         .failed
@@ -1280,7 +1280,7 @@ private theorem compareLoop_exits (a b : Slot) (m n : ℕ) (S : VStacks)
       simp only [unary, List.drop_replicate]
       have hsub : m - i = (m - i - 1) + 1 := by omega
       conv_lhs => rw [hsub, List.replicate_succ]
-      simp only [List.cons_append, List.nil_append, List.cons.injEq, true_and]
+      simp only [List.cons.injEq, true_and]
       rw [show m - i - 1 = m - (i + 1) by omega]
     have hTiA : (T i) (.work a) = unary (m - i) := by
       rw [show T i = setWork3 S a ((unary m).drop i) b ((unary n).drop i) .failed
@@ -1361,7 +1361,7 @@ private theorem compareLoop_exits (a b : Slot) (m n : ℕ) (S : VStacks)
         by_cases h2 : n < i
         · simp only [h2, ite_true]
           rw [show i + 1 - n = 1 + (i - n) by omega, unary_append 1 (i - n)]
-          simp [unary, List.append_assoc]
+          simp [unary]
         · have heq : n = i := by omega
           subst heq
           simp [unary]
@@ -1581,7 +1581,7 @@ theorem dropByCount_exits (cnt target : Slot) (m : ℕ)
     have htiCnt : (T i) (.work cnt) = unary (m - i) := by
       simp [T, setWork, unary, List.drop_replicate, hct]
     have htiTarget : (T i) (.work target) = xs.drop i := by
-      simp [T, setWork, hct]
+      simp [T, setWork]
     have htiCond : (T i) (.work .condition) = [] := by
       simp [T, setWork, hcond, hcc, htc]
     have hcntNonempty : (T i) (.work cnt) ≠ [] := by
@@ -1643,14 +1643,14 @@ theorem dropByCount_exits (cnt target : Slot) (m : ℕ)
       · simp [T, S₁, setWork]
       · by_cases hs : s = cnt
         · subst hs
-          simp [T, S₁, setWork, hnextCnt, hct, Ne.symm hct]
+          simp [T, S₁, setWork, hct]
         · by_cases hst : s = target
           · subst hst
-            simp [T, S₁, setWork, hs, hct, Ne.symm hct]
+            simp [T, S₁, setWork, hct]
           · by_cases hsc : s = .condition
             · subst hsc
-              simp [T, S₁, setWork, htiCond, hs, hst, hct, Ne.symm hct]
-            · simp [T, S₁, setWork, htiTarget, hs, hst, hsc]
+              simp [T, S₁, setWork, hs, hst, hct]
+            · simp [T, S₁, setWork, hs, hst]
     rw [← htargetEq]
     simpa [setWork, hU] using hcombined
   have htrue : ∀ i < m, someWork ((T i) (.work cnt)).head? = true := by
@@ -1758,15 +1758,15 @@ theorem prepareLookup_exits (indexSlot : Slot) (bits : List Bool) (m : ℕ)
     (htmp : S (.work .tempCount) = [])
     (hscr : S (.work .scratch) = [])
     (hcond : S (.work .condition) = [])
-    (hi_w : indexSlot ≠ .witness) (hi_t : indexSlot ≠ .tempCount)
+    (_hi_w : indexSlot ≠ .witness) (hi_t : indexSlot ≠ .tempCount)
     (hi_b : indexSlot ≠ .bitTemp) (hi_s : indexSlot ≠ .scratch)
-    (hi_c : indexSlot ≠ .condition)
-    (hw_t : Slot.witness ≠ Slot.tempCount) (hw_b : Slot.witness ≠ Slot.bitTemp)
-    (hw_s : Slot.witness ≠ Slot.scratch) (hw_c : Slot.witness ≠ Slot.condition)
+    (_hi_c : indexSlot ≠ .condition)
+    (_hw_t : Slot.witness ≠ Slot.tempCount) (hw_b : Slot.witness ≠ Slot.bitTemp)
+    (hw_s : Slot.witness ≠ Slot.scratch) (_hw_c : Slot.witness ≠ Slot.condition)
     (ht_b : Slot.tempCount ≠ Slot.bitTemp) (ht_s : Slot.tempCount ≠ Slot.scratch)
     (ht_c : Slot.tempCount ≠ Slot.condition)
     (hb_s : Slot.bitTemp ≠ Slot.scratch) (hb_c : Slot.bitTemp ≠ Slot.condition)
-    (hs_c : Slot.scratch ≠ Slot.condition) :
+    (_hs_c : Slot.scratch ≠ Slot.condition) :
     (prepareLookup indexSlot).Exits S (4 * bits.length + 9 * m + 5)
       (setWork
         (setWork S .bitTemp ((bits.map WorkSym.bit).drop m))
@@ -1881,7 +1881,7 @@ theorem addBitAtIndex_exits (indexSlot : Slot) (bits : List Bool) (m : ℕ)
     rw [setWork_of_ne (by decide : Slot.tempCount ≠ Slot.bitTemp)]
     rw [setWork_self]
     have hdrop := congrArg (List.map WorkSym.bit) (List.drop_eq_getElem_cons hm)
-    simp only [List.map_cons, List.getElem_map] at hdrop
+    simp only [List.map_cons] at hdrop
     rw [List.map_drop] at hdrop
     exact hdrop
   have hS₁cond : S₁ (.work .condition) = [] := by
@@ -1925,8 +1925,6 @@ theorem addBitAtIndex_exits (indexSlot : Slot) (bits : List Bool) (m : ℕ)
       ((bits.drop (m + 1)).map WorkSym.bit) S₁ (by simpa [hb] using hS₁bit)
     have hS₂bit : (setWork (setWork S₁ .bitTemp ((bits.drop (m + 1)).map WorkSym.bit))
         .sum (.one :: S₁ (.work .sum))) (.work .bitTemp) = (bits.drop (m + 1)).map WorkSym.bit := by
-      change setWork (setWork S₁ .bitTemp ((bits.drop (m + 1)).map WorkSym.bit))
-        .sum (.one :: S₁ (.work .sum)) (.work .bitTemp) = _
       rw [setWork_of_ne (by decide : Slot.sum ≠ Slot.bitTemp)]
       rw [setWork_self]
     have hdrain := drainWork_exits .bitTemp
@@ -2024,8 +2022,6 @@ theorem checkFalseAtIndex_exits (indexSlot : Slot) (bits : List Bool) (m : ℕ)
     have hS₂bit : (setWork (setWork S₁ .bitTemp ((bits.drop (m + 1)).map WorkSym.bit))
         .failed (.one :: S₁ (.work .failed))) (.work .bitTemp) =
           (bits.drop (m + 1)).map WorkSym.bit := by
-      change setWork (setWork S₁ .bitTemp ((bits.drop (m + 1)).map WorkSym.bit))
-        .failed (.one :: S₁ (.work .failed)) (.work .bitTemp) = _
       rw [setWork_of_ne (by decide : Slot.failed ≠ Slot.bitTemp), setWork_self]
     have hdrain := drainWork_exits .bitTemp
       (setWork (setWork S₁ .bitTemp ((bits.drop (m + 1)).map WorkSym.bit))
@@ -2140,14 +2136,14 @@ def prepareMinusOne (src dst : Slot) : VRoutine :=
   seq (drainWork dst)
     (seq (copyCount src dst .scratch) (popWork dst))
 
-def prepareAddCols (base cols dst : Slot) : VRoutine :=
+def prepareAddCols (base colsSlot dst : Slot) : VRoutine :=
   seq (drainWork dst)
-    (seq (copyCount base dst .scratch) (copyCount cols dst .scratch))
+    (seq (copyCount base dst .scratch) (copyCount colsSlot dst .scratch))
 
-def prepareSubCols (base cols dst tmp : Slot) : VRoutine :=
+def prepareSubCols (base colsSlot dst tmp : Slot) : VRoutine :=
   seq (drainWork dst)
     (seq (copyCount base dst .scratch)
-      (seq (copyCount cols tmp .scratch)
+      (seq (copyCount colsSlot tmp .scratch)
         (dropByCount tmp dst)))
 
 theorem preparePlusOne_exits (src dst : Slot) (m : ℕ) (S : VStacks)
@@ -2222,13 +2218,13 @@ theorem prepareMinusOne_exits (src dst : Slot) (m : ℕ) (S : VStacks)
   simp only [unary_length]
   omega
 
-theorem prepareAddCols_exits (base cols dst : Slot) (b c : ℕ) (S : VStacks)
+theorem prepareAddCols_exits (base colsSlot dst : Slot) (b c : ℕ) (S : VStacks)
     (hbase : S (.work base) = unary b)
-    (hcols : S (.work cols) = unary c)
+    (hcols : S (.work colsSlot) = unary c)
     (hscr : S (.work .scratch) = [])
     (hbd : base ≠ dst) (hbs : base ≠ .scratch) (hds : dst ≠ .scratch)
-    (hcd : cols ≠ dst) (hcs : cols ≠ .scratch) :
-    (prepareAddCols base cols dst).Exits S
+    (hcd : colsSlot ≠ dst) (hcs : colsSlot ≠ .scratch) :
+    (prepareAddCols base colsSlot dst).Exits S
       (2 * (S (.work dst)).length + 4 * b + 4 * c + 5)
       (setWork S dst (unary (b + c))) := by
   have hdrain := drainWork_exits dst S
@@ -2236,8 +2232,8 @@ theorem prepareAddCols_exits (base cols dst : Slot) (b c : ℕ) (S : VStacks)
   have hS₁base : S₁ (.work base) = unary b := by
     change setWork S dst [] (.work base) = unary b
     rw [setWork_of_ne (Ne.symm hbd), hbase]
-  have hS₁cols : S₁ (.work cols) = unary c := by
-    change setWork S dst [] (.work cols) = unary c
+  have hS₁colsSlot : S₁ (.work colsSlot) = unary c := by
+    change setWork S dst [] (.work colsSlot) = unary c
     rw [setWork_of_ne (Ne.symm hcd), hcols]
   have hS₁scr : S₁ (.work .scratch) = [] := by
     change setWork S dst [] (.work .scratch) = []
@@ -2249,16 +2245,16 @@ theorem prepareAddCols_exits (base cols dst : Slot) (b c : ℕ) (S : VStacks)
     calc
       S₂ = setWork (setWork S dst []) dst (unary b) := by simp [S₂, S₁, setWork]
       _ = setWork S dst (unary b) := setWork_idem S dst [] (unary b)
-  have hS₂cols : S₂ (.work cols) = unary c := by
-    change setWork S₁ dst (unary b ++ []) (.work cols) = unary c
+  have hS₂colsSlot : S₂ (.work colsSlot) = unary c := by
+    change setWork S₁ dst (unary b ++ []) (.work colsSlot) = unary c
     rw [setWork_of_ne (Ne.symm hcd)]
-    exact hS₁cols
+    exact hS₁colsSlot
   have hS₂scr : S₂ (.work .scratch) = [] := by
     change setWork S₁ dst (unary b ++ []) (.work .scratch) = []
     rw [setWork_of_ne hds]
     exact hS₁scr
-  have hcopyC := copyCount_exits cols dst .scratch hcd hcs hds S₂ hS₂scr
-  rw [hS₂cols, show S₂ (.work dst) = unary b by rw [hS₂, setWork_self]] at hcopyC
+  have hcopyC := copyCount_exits colsSlot dst .scratch hcd hcs hds S₂ hS₂scr
+  rw [hS₂colsSlot, show S₂ (.work dst) = unary b by rw [hS₂, setWork_self]] at hcopyC
   have hseq := seq_exits _ _ hdrain (seq_exits _ _ hcopyB hcopyC)
   have hfinal : setWork S₂ dst (unary c ++ unary b) = setWork S dst (unary (b + c)) := by
     rw [hS₂, setWork_idem, ← unary_append c b, Nat.add_comm c b]
@@ -2268,19 +2264,19 @@ theorem prepareAddCols_exits (base cols dst : Slot) (b c : ℕ) (S : VStacks)
   simp only [unary_length]
   omega
 
-theorem prepareSubCols_exits (base cols dst tmp : Slot) (b c : ℕ) (S : VStacks)
+theorem prepareSubCols_exits (base colsSlot dst tmp : Slot) (b c : ℕ) (S : VStacks)
     (hbase : S (.work base) = unary b)
-    (hcols : S (.work cols) = unary c)
+    (hcols : S (.work colsSlot) = unary c)
     (hlen : c ≤ b)
     (hscr : S (.work .scratch) = [])
     (htmp0 : S (.work tmp) = [])
     (hcond : S (.work .condition) = [])
     (hbd : base ≠ dst) (hbs : base ≠ .scratch) (hds : dst ≠ .scratch)
-    (hcd : cols ≠ dst) (hcs : cols ≠ .scratch)
-    (hct : cols ≠ tmp)
+    (hcd : colsSlot ≠ dst) (hcs : colsSlot ≠ .scratch)
+    (hct : colsSlot ≠ tmp)
     (htd : tmp ≠ dst) (hts : tmp ≠ .scratch) (htc : tmp ≠ .condition)
     (hdc : dst ≠ .condition) :
-    (prepareSubCols base cols dst tmp).Exits S
+    (prepareSubCols base colsSlot dst tmp).Exits S
       (2 * (S (.work dst)).length + 4 * b + 9 * c + 6)
       (setWork S dst (unary (b - c))) := by
   have hdrain := drainWork_exits dst S
@@ -2288,8 +2284,8 @@ theorem prepareSubCols_exits (base cols dst tmp : Slot) (b c : ℕ) (S : VStacks
   have hS₁base : S₁ (.work base) = unary b := by
     change setWork S dst [] (.work base) = unary b
     rw [setWork_of_ne (Ne.symm hbd), hbase]
-  have hS₁cols : S₁ (.work cols) = unary c := by
-    change setWork S dst [] (.work cols) = unary c
+  have hS₁colsSlot : S₁ (.work colsSlot) = unary c := by
+    change setWork S dst [] (.work colsSlot) = unary c
     rw [setWork_of_ne (Ne.symm hcd), hcols]
   have hS₁scr : S₁ (.work .scratch) = [] := by
     change setWork S dst [] (.work .scratch) = []
@@ -2304,10 +2300,10 @@ theorem prepareSubCols_exits (base cols dst tmp : Slot) (b c : ℕ) (S : VStacks
     calc
       S₂ = setWork (setWork S dst []) dst (unary b) := by simp [S₂, S₁, setWork]
       _ = setWork S dst (unary b) := setWork_idem S dst [] (unary b)
-  have hS₂cols : S₂ (.work cols) = unary c := by
-    change setWork S₁ dst (unary b ++ []) (.work cols) = unary c
+  have hS₂colsSlot : S₂ (.work colsSlot) = unary c := by
+    change setWork S₁ dst (unary b ++ []) (.work colsSlot) = unary c
     rw [setWork_of_ne (Ne.symm hcd)]
-    exact hS₁cols
+    exact hS₁colsSlot
   have hS₂tmp : S₂ (.work tmp) = [] := by
     change setWork S₁ dst (unary b ++ []) (.work tmp) = []
     rw [setWork_of_ne (Ne.symm htd)]
@@ -2316,8 +2312,8 @@ theorem prepareSubCols_exits (base cols dst tmp : Slot) (b c : ℕ) (S : VStacks
     change setWork S₁ dst (unary b ++ []) (.work .scratch) = []
     rw [setWork_of_ne hds]
     exact hS₁scr
-  have hcopyC := copyCount_exits cols tmp .scratch hct hcs hts S₂ hS₂scr
-  rw [hS₂cols, hS₂tmp] at hcopyC
+  have hcopyC := copyCount_exits colsSlot tmp .scratch hct hcs hts S₂ hS₂scr
+  rw [hS₂colsSlot, hS₂tmp] at hcopyC
   let S₃ := setWork S₂ tmp (unary c ++ [])
   have hS₃dst : S₃ (.work dst) = unary b := by
     change setWork S₂ tmp (unary c ++ []) (.work dst) = unary b
@@ -2381,19 +2377,19 @@ theorem index_add_one_eq (a c : ℕ) :
     a + c + 1 = a + (c + 1) := by
   omega
 
-theorem sub_cols_index (r c cols : ℕ) (hr : 0 < r) :
-    r * cols + c - cols = (r - 1) * cols + c := by
+theorem sub_cols_index (r c colsSlot : ℕ) (hr : 0 < r) :
+    r * colsSlot + c - colsSlot = (r - 1) * colsSlot + c := by
   cases r with
   | zero => omega
   | succ r =>
-      have h : (r + 1) * cols + c - cols = r * cols + c := by
+      have h : (r + 1) * colsSlot + c - colsSlot = r * colsSlot + c := by
         rw [Nat.add_mul]
         simp
         omega
       simpa using h
 
-theorem add_cols_index (r c cols : ℕ) :
-    r * cols + c + cols = (r + 1) * cols + c := by
+theorem add_cols_index (r c colsSlot : ℕ) :
+    r * colsSlot + c + colsSlot = (r + 1) * colsSlot + c := by
   rw [Nat.add_mul]
   simp
   omega
@@ -2423,7 +2419,7 @@ theorem verifierAdjacentMines_eq_adjacentMines (b : Board) (mines : List Bool)
                 Finset.sum_range_succ, verifierAdjacentMines, bitNat, hr, hc, h1r', h1c]
             · have h1c' : ¬ 1 < b.cols := h1c
               simp [Board.adjacentMines, Board.hasMine, Finset.sum_product,
-                Finset.sum_range_succ, verifierAdjacentMines, bitNat, hr, hc, h1r', h1c']
+                Finset.sum_range_succ, verifierAdjacentMines, hr, hc, h1r', h1c']
       | succ c =>
           have hc' : c < b.cols := by omega
           by_cases h1r : 1 < b.rows
@@ -2580,7 +2576,7 @@ def rowBody : VRoutine :=
       cellLoop)
     (pushCount .rowIndex 1)
 
-/-- Traverse all `rows × cols` row-major positions. -/
+/-- Traverse all `rows × colsSlot` row-major positions. -/
 def traverseBoard : VRoutine :=
   seq (copyCount .rows .rowsRemaining .scratch)
       (loopWhile (.work .rowsRemaining) someWork rowBody)
@@ -2589,7 +2585,7 @@ def traverseBoard : VRoutine :=
 def saveCellCount : VRoutine :=
   copyCount .cellCount .expectedScratch .scratch
 
-/-- One outer row step of the unary `rows * cols` computation. -/
+/-- One outer row step of the unary `rows * colsSlot` computation. -/
 def shapeRowBody : VRoutine :=
   seq
     (seq
@@ -2599,12 +2595,12 @@ def shapeRowBody : VRoutine :=
       (copyCount .tempCount .expectedCells .scratch))
     (drainWork .tempCount)
 
-/-- Compute `rows * cols` into `expectedCells` by repeated unary addition. -/
+/-- Compute `rows * colsSlot` into `expectedCells` by repeated unary addition. -/
 def multiplyRowsCols : VRoutine :=
   seq (copyCount .rows .rowsRemaining .scratch)
       (loopWhile (.work .rowsRemaining) someWork shapeRowBody)
 
-/-- Compute `rows * cols` and compare it with the saved stored-cell count. -/
+/-- Compute `rows * colsSlot` and compare it with the saved stored-cell count. -/
 def checkShape : VRoutine :=
   seq multiplyRowsCols (compareCounts .expectedCells .expectedScratch)
 
@@ -2619,7 +2615,7 @@ def emitResult : VRoutine :=
     (pushList Stack.output [true])
 
 /-- Complete verifier routine: save and compare the two lengths, check that
-`cells.length = rows * cols`, traverse all cells only when all preliminary
+`cells.length = rows * colsSlot`, traverse all cells only when all preliminary
 checks succeed, and emit one Boolean on the output stack. -/
 def verifyRoutine : VRoutine :=
   seq
@@ -2653,7 +2649,7 @@ private theorem lookupClean_tempCount {S : VStacks} (h : LookupClean S) :
     S (.work .tempCount) = [] := h.2.1
 
 theorem checkSameLeft_exits (b : Board) (mines : List Bool) (r c : ℕ)
-    (S : VStacks) (hr : r < b.rows) (hc : c < b.cols)
+    (S : VStacks) (_hr : r < b.rows) (_hc : c < b.cols)
     (hm : r * b.cols + c < mines.length)
     (hwit : S (.work .witness) = mines.map WorkSym.bit)
     (hidx : S (.work .index) = unary (r * b.cols + c))
@@ -3127,7 +3123,7 @@ theorem addBitAtIndex_summary (slot : Slot) (bits : List Bool) (m s : ℕ)
   · rcases hclean with ⟨hbt, htc, hsc, hco⟩
     rcases hslot' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp [NeighborDone, PreserveTraversal, LookupClean, S', setWork,
-        hbt, htc, hsc, hco, htmp3]
+        hsc, hco, htmp3]
   · rcases hslot' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp [S', setWork, hidx]
   · dsimp only [S']
@@ -3155,7 +3151,7 @@ theorem checkFalseAtIndex_summary (slot : Slot) (bits : List Bool) (m : ℕ)
     (hwit : S (.work .witness) = bits.map WorkSym.bit)
     (hidx : S (.work slot) = unary m)
     (hclean : LookupClean S)
-    (htmp3 : S (.work .tempCount3) = [])
+    (_htmp3 : S (.work .tempCount3) = [])
     (hbound : TempBounded bits S) :
     ∃ S', Within (checkFalseAtIndex slot) S S'
         (6 * bits.length + 7 * m + 6) ∧
@@ -3190,7 +3186,7 @@ theorem checkFalseAtIndex_summary (slot : Slot) (bits : List Bool) (m : ℕ)
   rcases hclean with ⟨hbt, htc, hsc, hco⟩
   refine ⟨S', within_of_exits hrun le_rfl, ?_, ?_, ?_, ?_, ?_, hbound', hfailed⟩
   · simp [PreserveCell, S', setWork]
-  · simp [LookupClean, S', setWork, hbt, htc, hsc, hco]
+  · simp [LookupClean, S', setWork, hsc, hco]
   · simp [S', setWork]
   · simp [S', setWork]
   · simp [S', setWork]
@@ -3324,7 +3320,7 @@ theorem sideLeftNeighbor_summary (src dst : Slot) (bits : List Bool)
     (c cols m s : ℕ) (S : VStacks)
     (hsrcslot : src = .aboveIndex ∨ src = .belowIndex)
     (hdstslot : dst = .abovePrevious ∨ dst = .belowPrevious)
-    (hc : c < cols) (hmpos : c = 0 ∨ 0 < m)
+    (_hc : c < cols) (hmpos : c = 0 ∨ 0 < m)
     (hmLess : c = 0 ∨ m - 1 < bits.length)
     (hwit : S (.work .witness) = bits.map WorkSym.bit)
     (hsrc : S (.work src) = unary m)
@@ -3542,7 +3538,7 @@ theorem sideRightNeighbor_summary (src dst : Slot) (bits : List Bool)
     · exact hbound
 
 theorem prepareAboveCenter_summary (b : Board) (mines : List Bool) (r c s : ℕ)
-    (S : VStacks) (hrpos : 0 < r) (hc : c < b.cols)
+    (S : VStacks) (hrpos : 0 < r) (_hc : c < b.cols)
     (hm : (r - 1) * b.cols + c < mines.length)
     (hwit : S (.work .witness) = mines.map WorkSym.bit)
     (hcols : S (.work .cols) = unary b.cols)
@@ -3605,7 +3601,7 @@ theorem prepareAboveCenter_summary (b : Board) (mines : List Bool) (r c s : ℕ)
   exact within_seq (within_of_exits hprep' le_rfl) hrunAdd
 
 theorem prepareBelowCenter_summary (b : Board) (mines : List Bool) (r c s : ℕ)
-    (S : VStacks) (hc : c < b.cols)
+    (S : VStacks) (_hc : c < b.cols)
     (hm : (r + 1) * b.cols + c < mines.length)
     (hwit : S (.work .witness) = mines.map WorkSym.bit)
     (hcols : S (.work .cols) = unary b.cols)
@@ -4491,7 +4487,7 @@ theorem checkClue_summary (b : Board) (mines : List Bool) (r c : ℕ)
                 (setWork (setWork S_n .clue (unary k.val)) .sum [])
                 .clue [])
               .failed (S_f (.work .failed)) := by
-          simp [Sfin, Sc, S_p, setWork, hSpFailF, hS_n_failed]
+          simp [Sfin, Sc, S_p, setWork, hS_n_failed]
         _ = setWork (setWork (setWork S_n .failed (S_f (.work .failed))) .sum []) .clue [] :=
           finishStacks_eq S_n (unary k.val) (S_f (.work .failed))
     have hEqAdj : b.adjacentMines mines r c = k.val := by
@@ -4540,7 +4536,7 @@ theorem checkClue_summary (b : Board) (mines : List Bool) (r c : ℕ)
                   (setWork (setWork S_n .clue (unary k.val)) .sum [])
                   .clue [])
                 .failed newFailed := by
-            simp [Sfin, Sc, S_p, newFailed, setWork, hSpFailF, hS_n_failed]
+            simp [Sfin, Sc, S_p, newFailed, setWork, hS_n_failed]
           _ = setWork (setWork (setWork S_n .failed newFailed) .sum []) .clue [] :=
             finishStacks_eq S_n (unary k.val) newFailed
       have hnonempty : newFailed ≠ [] := by
@@ -5104,7 +5100,7 @@ theorem cellLoop_summary (b : Board) (mines : List Bool) (r : ℕ)
       (prev.2 (by omega))
     have hSpec := Classical.choose_spec hstep
     have hnext : Sseq (i + 1) = Classical.choose hstep := by
-      simp [Sseq, cellRun, hi, prev, hstep]
+      simp [Sseq, cellRun, hi, prev]
     rw [hnext]
     exact hSpec.1
   have htrue : ∀ i < b.cols, someWork ((Sseq i) (.work .colsRemaining)).head? = true := by
@@ -5489,7 +5485,7 @@ theorem traverseBoard_summary (b : Board) (mines : List Bool) (S : VStacks)
     have hstep := rowBody_summary b mines i prev.1 hshape hlenMines hi (prev.2 (by omega))
     have hSpec := Classical.choose_spec hstep
     have hnext : Sseq (i + 1) = Classical.choose hstep := by
-      simp [Sseq, rowRun, hi, prev, hstep]
+      simp [Sseq, rowRun, hi, prev]
     rw [hnext]
     simpa [rowBudget, W] using hSpec.1
   have htrue : ∀ i < b.rows, someWork ((Sseq i) (.work .rowsRemaining)).head? = true := by
@@ -5654,7 +5650,6 @@ theorem shapeRowBody_summary (b : Board) (r : ℕ) (S : VStacks)
     rw [setWork_of_ne (by decide : Slot.expectedCells ≠ Slot.rowsRemaining)]
     change setWork S₁ .tempCount (unary b.cols) (.work .rowsRemaining) = _
     rw [setWork_of_ne (by decide : Slot.tempCount ≠ Slot.rowsRemaining)]
-    change S₁ (.work .rowsRemaining) = _
     simp [S₁, setWork]
     rfl
   have hcols : S₅ (.work .cols) = unary b.cols := by
@@ -5798,7 +5793,7 @@ theorem multiplyRowsCols_summary (b : Board) (mines : List Bool) (S : VStacks)
     have hstep := shapeRowBody_summary b i prev.1 hi prevInv.1
     have hSpec := Classical.choose_spec hstep
     have hnext : Sseq (i + 1) = Classical.choose hstep := by
-      simp [Sseq, shapeRowRun, hi, prev, hstep]
+      simp [Sseq, shapeRowRun, hi, prev]
     rw [hnext]
     exact hSpec.1
   have htrue : ∀ i < b.rows, someWork ((Sseq i) (.work .rowsRemaining)).head? = true := by
@@ -6130,7 +6125,6 @@ theorem verifyRoutine_exits (b : Board) (mines : List Bool) :
       change setWork (setWork (setWork S₀ .cellCount []) .witCount [])
         .failed (S₀ (.work .failed)) (.work .failed) = []
       rw [setWork_self]
-      change S₀ (.work .failed) = []
       change setWork P .expectedScratch (unary b.cells.length) (.work .failed) = []
       rw [setWork_of_ne (by decide : Slot.expectedScratch ≠ Slot.failed)]
       rfl
@@ -6360,7 +6354,7 @@ theorem verifyRoutine_exits (b : Board) (mines : List Bool) :
       have hFail1 : S₁ (.work .failed) ≠ [] := by
         intro h
         have hlen0 := congrArg List.length h
-        simp [S₁, setWork, parsedStacks, unary] at hlen0
+        simp [S₁, setWork, unary] at hlen0
         omega
       have hS1cond : S₁ (.work .condition) = [] := by
         change setWork (setWork (setWork S₀ .cellCount []) .witCount [])
@@ -6864,7 +6858,7 @@ theorem verifyMachineRoutine_exits_bounded (b : Board) (mines : List Bool) :
   have hn5 : n ≤ 1000000000 * L ^ 5 :=
     hnBudget.trans (by
       have hB := verifyBudget_le_poly b mines
-      simp only [input, L] at hB
+      simp only [] at hB
       exact hB.trans (Nat.mul_le_mul_left 1000000000 hL4le5))
   have hnR :
       n * (1 + 64 * R) ≤ 1000000000 * (1 + 64 * R) * L ^ 5 := by

@@ -62,6 +62,7 @@ theorem flatten_replicate_marks (y a : ℕ) :
     (List.replicate y (marks a)).flatten = marks (y * a) := by
   simp [marks, List.flatten_replicate_replicate]
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem hornerStep_exits (x acc tmp scr bc : WorkName)
     (hxa : x ≠ acc) (hxt : x ≠ tmp) (hxs : x ≠ scr) (hxb : x ≠ bc)
     (hat : acc ≠ tmp) (has : acc ≠ scr) (hab : acc ≠ bc)
@@ -108,6 +109,7 @@ def evalPolyCost (n : ℕ) : List ℕ → ℕ → ℕ
   | [], _ => 1
   | c :: cs, a => hornerStepCost n a + evalPolyCost n cs (a * n + c)
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem evalPoly_exits (x acc tmp scr bc : WorkName)
     (hxa : x ≠ acc) (hxt : x ≠ tmp) (hxs : x ≠ scr) (hxb : x ≠ bc)
     (hat : acc ≠ tmp) (has : acc ≠ scr) (hab : acc ≠ bc)

@@ -59,29 +59,36 @@ def interpStacks (S : Stacks (GAlphabet Γx)) (J : List Instr) (B : List Sym) (R
   | .work .scratch => S (.work .scratch)
   | .work (.cnt c) => S (.work (.cnt c))
 
+omit [Fintype Γx] [DecidableEq Γx] in
 @[simp] theorem interpStacks_job (S : Stacks (GAlphabet Γx)) (J B R) :
     interpStacks S J B R .job = J := rfl
+omit [Fintype Γx] [DecidableEq Γx] in
 @[simp] theorem interpStacks_buf (S : Stacks (GAlphabet Γx)) (J B R) :
     interpStacks S J B R (.work .buf) = B := rfl
+omit [Fintype Γx] [DecidableEq Γx] in
 @[simp] theorem interpStacks_reg (S : Stacks (GAlphabet Γx)) (J B R) (r : RegName) :
     interpStacks S J B R (.work (.reg r)) = marks (R r) := rfl
+omit [Fintype Γx] [DecidableEq Γx] in
 @[simp] theorem interpStacks_scratch (S : Stacks (GAlphabet Γx)) (J B R) :
     interpStacks S J B R (.work .scratch) = S (.work .scratch) := rfl
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem interpStacks_update_job (S : Stacks (GAlphabet Γx)) (J J' B R) :
     Function.update (interpStacks S J B R) .job J' = interpStacks S J' B R := by
   funext k
   cases k with
   | work w => cases w <;> rfl
-  | _ => first | rfl | simp [interpStacks]
+  | _ => rfl
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem interpStacks_update_buf (S : Stacks (GAlphabet Γx)) (J B B' R) :
     Function.update (interpStacks S J B R) (.work .buf) B' = interpStacks S J B' R := by
   funext k
   cases k with
-  | work w => cases w <;> first | rfl | simp [interpStacks]
-  | _ => first | rfl | simp [interpStacks]
+  | work w => cases w <;> rfl
+  | _ => rfl
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem interpStacks_update_reg (S : Stacks (GAlphabet Γx)) (J B R) (r : RegName) (n : ℕ) :
     Function.update (interpStacks S J B R) (.work (.reg r)) (marks n) =
       interpStacks S J B (Function.update R r n) := by
@@ -96,9 +103,10 @@ theorem interpStacks_update_reg (S : Stacks (GAlphabet Γx)) (J B R) (r : RegNam
               fun e => h (WorkName.reg.inj (GStack.work.inj e))
             rw [Function.update_of_ne hne, interpStacks_reg, interpStacks_reg,
               Function.update_of_ne h]
-      | _ => first | rfl | simp [interpStacks]
-  | _ => first | rfl | simp [interpStacks]
+      | _ => rfl
+  | _ => rfl
 
+omit [Fintype Γx] [DecidableEq Γx] in
 /-- One handler renders its instruction onto the buffer (reversed) and
 updates the registers. -/
 theorem instrHandler_exits (S : Stacks (GAlphabet Γx)) (hscr : S (.work .scratch) = [])
@@ -168,6 +176,7 @@ private theorem loopSteps_interp (R : Regs) (J : List Instr) :
       rw [hfun, ih]
       simp [render]
 
+omit [Fintype Γx] [DecidableEq Γx] in
 /-- Interpreting a job pushes its reversed rendering on the buffer and
 leaves the updated registers; the job stack ends empty. -/
 theorem interpret_exits (S : Stacks (GAlphabet Γx)) (hscr : S (.work .scratch) = [])
@@ -182,7 +191,7 @@ theorem interpret_exits (S : Stacks (GAlphabet Γx)) (hscr : S (.work .scratch) 
   · intro i hi
     have hsplit : J.drop i = J[i] :: J.drop (i + 1) := List.drop_eq_getElem_cons hi
     have hdrop : (interpStacks S (J.drop i) ((render R (J.take i)).1.reverse ++ B)
-        (render R (J.take i)).2) .job = J[i] :: J.drop (i + 1) := by simpa using hsplit
+      (render R (J.take i)).2) .job = J[i] :: J.drop (i + 1) := by simp
     have handler := instrHandler_exits S hscr (J.drop (i + 1))
       ((render R (J.take i)).1.reverse ++ B) (render R (J.take i)).2 (J[i])
       (hJ _ (List.getElem_mem hi))

@@ -118,7 +118,7 @@ theorem xorOfNor_iff (a b c : Bool) :
     · cases a <;> cases b <;> simp [NorRel, n₂, n₃, n₄, boolXor]
     · rw [XorRel] at hxor
       subst hxor
-      cases a <;> cases b <;> simp [NorRel, n₁, n₄, XorRel, boolXor]
+      cases a <;> cases b <;> simp [NorRel, n₁, n₄, boolXor]
 
 /-- The abstract three-XOR planar crossover: the middle XOR is shared by the
 two complementary routes. -/

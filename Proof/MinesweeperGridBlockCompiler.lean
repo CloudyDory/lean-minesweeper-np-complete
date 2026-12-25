@@ -80,7 +80,7 @@ theorem FormulaBlockCertificate.satisfiable_iff
   certificate.flattened_equiv.trans (formulaScanGrid_satisfiable_iff formula)
 
 /-- Primitive-grid area of the flattened compiler. -/
-theorem flattened_scanGrid_size_le_polynomial (family : ScanBlockFamily)
+theorem flattened_scanGrid_size_le_polynomial (_family : ScanBlockFamily)
     (formula : Formula ℕ) :
     (scanBlockStride * scanMacroRows formula) *
         (scanBlockStride * scanMacroCols formula) ≤

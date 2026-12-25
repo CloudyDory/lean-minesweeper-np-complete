@@ -128,7 +128,7 @@ theorem buildAllNoneKinds_exits (width : Nat) (S : RStacks)
   have h1' : (copyWork .blockCols .macroCols .scratch).Exits S (4 * width + 2) S1 := by
     simpa [S1, hrows, hmacro] using h1
   have h2 := repeatPush_exits .macroCols .kinds (by decide)
-    [WorkSymbol.kind .none, WorkSymbol.kind .none] S1 width (by simp [S1, hmacro])
+    [WorkSymbol.kind .none, WorkSymbol.kind .none] S1 width (by simp [S1])
   have hkindsS1 : S1 (.work .kinds) = [] := by
     simpa [S1, Function.update_of_ne] using hkinds
   let S2 := Function.update
@@ -194,7 +194,7 @@ theorem buildFalseBits_exits (width : Nat) (S : RStacks)
   have h1' : (copyWork .blockCols .macroCols .scratch).Exits S (4 * width + 2) S1 := by
     simpa [S1, hcols, hmacro] using h1
   have h2 := repeatPush_exits .macroCols .bits (by decide)
-    [WorkSymbol.bit false false] S1 width (by simp [S1, hmacro])
+    [WorkSymbol.bit false false] S1 width (by simp [S1])
   have hbitsS1 : S1 (.work .bits) = [] := by
     simpa [S1, Function.update_of_ne] using hbits
   let S2 := Function.update
@@ -264,7 +264,7 @@ theorem flatMap_bitMixedMarker_bitsOfClause_ne_nil_iff_fin
   constructor
   · intro hne
     by_contra hnone
-    push_neg at hnone
+    push Not at hnone
     apply hne
     apply List.eq_nil_iff_forall_not_mem.mpr
     intro x hx
@@ -373,7 +373,7 @@ theorem clauseScanKinds_length (formula : Formula ℕ) (i : Fin formula.length) 
       (formula.getD i.val [])
     have hlen := flatMap_bitKindPair_length
       (bitsOfClause (formulaUnarySize formula + 1) (formula.getD i.val [])) hall
-    simp only [List.length_append, List.length_cons, List.length_singleton]
+    simp only [List.length_append, List.length_cons]
     rw [hlen, hb]
     simp only [List.length_nil]
     omega
@@ -385,7 +385,7 @@ theorem clauseScanKinds_eq_mixed
       ([.anchorFalse, .none, .none] : List ScanKind) ++
         List.replicate (2 * (formulaUnarySize formula + 1)) .none := by
   unfold clauseScanKinds clauseKindsWork
-  rw [if_pos hm]
+  rw [ite_eq_left hm]
   simp [scanKindOfWork]
 
 theorem clauseScanKinds_eq_nonmixed
@@ -400,7 +400,7 @@ theorem clauseScanKinds_eq_nonmixed
   have hm' : ¬ hasMixedPolarity (formula.getD i.val []) = true := by
     rw [hm]
     decide
-  rw [if_neg hm']
+  rw [ite_eq_right hm']
   rw [bitsOfClause_flatMap_bitKindPair_eq]
   have hmap : List.map scanKindOfWork
       ((List.ofFn fun j : Fin (formulaUnarySize formula + 1) =>
@@ -426,12 +426,12 @@ theorem bitsOfClause_map_bitKindPair_eq
     -- inspect the bit at index k
     unfold bitsOfClause
     rw [List.getElem_ofFn]
-    simp only [List.getElem_map]
+    simp only []
     have hget : formula.getD i.val [] = formula[i.val] :=
       List.getD_eq_getElem formula [] i.isLt
     cases hp : hasPositiveAt formula[i.val] k <;>
       cases hn : hasNegativeAt formula[i.val] k <;>
-      simp [bitKindPair, scanKindOfWork, kindOfBit, scanKindAt, hget, hp, hn]
+      simp [bitKindPair, scanKindOfWork, kindOfBit, scanKindAt, hp, hn]
 
 theorem clauseScanKinds_flatMap_pair_eq
     (formula : Formula ℕ) (i : Fin formula.length) :
@@ -445,7 +445,7 @@ theorem clauseScanKinds_flatMap_pair_eq
 theorem get_formulaScanKinds_even_zero (formula : Formula ℕ) (i : Fin formula.length) :
     formulaScanKinds formula ⟨2 * i.val, by unfold scanMacroRows; omega⟩ ⟨0, by
       unfold scanMacroCols; omega⟩ = .anchorFalse := by
-  simp [formulaScanKinds, scanMacroRows, scanMacroCols]
+  simp [formulaScanKinds]
 
 theorem get_formulaScanKinds_even_last (formula : Formula ℕ) (i : Fin formula.length) :
     formulaScanKinds formula ⟨2 * i.val, by unfold scanMacroRows; omega⟩ ⟨scanMacroCols formula - 1, by
@@ -454,13 +454,13 @@ theorem get_formulaScanKinds_even_last (formula : Formula ℕ) (i : Fin formula.
   have hlast : scanMacroCols formula - 1 ≠ 0 := by
     unfold scanMacroCols
     omega
-  simp [formulaScanKinds, scanMacroRows, scanMacroCols, hlast]
+  simp [formulaScanKinds, scanMacroCols]
 
 theorem get_formulaScanKinds_even_odd_col (formula : Formula ℕ) (i : Fin formula.length)
     (j : Fin (scanMacroCols formula))
     (hj : j.val % 2 ≠ 0) (hj0 : j.val ≠ 0) (hjlast : j.val ≠ scanMacroCols formula - 1) :
     formulaScanKinds formula ⟨2 * i.val, by unfold scanMacroRows; omega⟩ j = .none := by
-  simp [formulaScanKinds, scanMacroRows, hj, hj0, hjlast]
+  simp [formulaScanKinds, hj, hj0, hjlast]
 
 theorem get_formulaScanKinds_even_scan (formula : Formula ℕ) (i : Fin formula.length)
     (j : Fin (formulaUnarySize formula + 1)) :
@@ -477,11 +477,11 @@ theorem get_formulaScanKinds_even_scan (formula : Formula ℕ) (i : Fin formula.
   have hi2 : (2 * i.val) % 2 = 0 := by omega
   unfold formulaScanKinds
   dsimp only
-  rw [if_pos hi2]
+  rw [ite_eq_left hi2]
   rw [hdiv1]
-  rw [if_neg hzero]
-  rw [if_neg hlast]
-  rw [if_pos (by omega : 2 * (j.val + 1) % 2 = 0)]
+  rw [ite_eq_right hzero]
+  rw [ite_eq_right hlast]
+  rw [ite_eq_left (by omega : 2 * (j.val + 1) % 2 = 0)]
   rw [hdiv2]
 theorem get_formulaScanKinds_odd_row (formula : Formula ℕ) (r : Fin (scanMacroRows formula))
     (hr : r.val % 2 ≠ 0) (j : Fin (scanMacroCols formula)) :
@@ -551,8 +551,8 @@ theorem clauseScanKinds_map_kind (formula : Formula ℕ) (i : Fin formula.length
   split_ifs with h
   · simp [scanKindOfWork]
   · simp only [List.map_append, List.map_cons, List.map_nil, scanKindOfWork,
-      WorkSymbol.kind.injEq]
-    simp only [List.map_flatMap, List.map_append, scanKindOfWork]
+      ]
+    simp only [List.map_flatMap]
     unfold bitsOfClause
     rw [List.flatMap_def, List.flatMap_def, List.map_ofFn, List.map_ofFn]
     simp only [List.map_map, Function.comp_def]
@@ -706,10 +706,8 @@ theorem prepareClauseKinds_exits (formula : Formula ℕ)
       (.work .bits) b (.work .bitsRev) = []
     rw [Function.update_of_ne (work_ne (by decide :
       (.bitsRev : WorkName) ≠ .bits))]
-    change Function.update S1 (.work .formula) _ (.work .bitsRev) = []
     rw [Function.update_of_ne (work_ne (by decide :
       (.bitsRev : WorkName) ≠ .formula))]
-    change S1 (.work .bitsRev) = []
     change Function.update S (.work .bits) _ (.work .bitsRev) = []
     rw [Function.update_of_ne (work_ne (by decide :
       (.bitsRev : WorkName) ≠ .bits))]
@@ -723,10 +721,8 @@ theorem prepareClauseKinds_exits (formula : Formula ℕ)
       (.work .bits) b (.work .kinds) = []
     rw [Function.update_of_ne (work_ne (by decide :
       (.kinds : WorkName) ≠ .bits))]
-    change Function.update S1 (.work .formula) _ (.work .kinds) = []
     rw [Function.update_of_ne (work_ne (by decide :
       (.kinds : WorkName) ≠ .formula))]
-    change S1 (.work .kinds) = []
     change Function.update S (.work .bits) _ (.work .kinds) = []
     rw [Function.update_of_ne (work_ne (by decide :
       (.kinds : WorkName) ≠ .bits))]
@@ -740,10 +736,8 @@ theorem prepareClauseKinds_exits (formula : Formula ℕ)
       (.work .bits) b (.work .mixedFlag) = []
     rw [Function.update_of_ne (work_ne (by decide :
       (.mixedFlag : WorkName) ≠ .bits))]
-    change Function.update S1 (.work .formula) _ (.work .mixedFlag) = []
     rw [Function.update_of_ne (work_ne (by decide :
       (.mixedFlag : WorkName) ≠ .formula))]
-    change S1 (.work .mixedFlag) = []
     change Function.update S (.work .bits) _ (.work .mixedFlag) = []
     rw [Function.update_of_ne (work_ne (by decide :
       (.mixedFlag : WorkName) ≠ .bits))]
@@ -841,7 +835,7 @@ theorem prepareClauseKinds_exits (formula : Formula ℕ)
       have h := prepareEvenKinds_nonmixed_exits width (bitsOfClause width clause) S3
         hclen hall (by simpa [width] using hbitsS3) hbitsRevS3 hkindsS3
         hmixedS3 hbitTempS3 hblockS3 hmacS3 hscratchS3 hnone
-      simp only [hm, ↓reduceIte]
+      simp only [hm]
       have hk : clauseKindsWork formula i =
           [WorkSymbol.kind .anchorFalse] ++
             (bitsOfClause width clause).flatMap bitKindPair ++
@@ -882,9 +876,9 @@ theorem prepareClauseKinds_exits (formula : Formula ℕ)
         rfl
     | work w =>
         cases w <;>
-          simp [S4, S3, S2, S1, Function.update, hS3formula, encodeClause,
-            symToWork, hbitsRevS3, hmixedS3, hbitTempS3, hkindsS3,
-            hscratchS3, hmixed, hscratch, hmacro]
+          simp [S4, S3, S2, S1, Function.update, encodeClause,
+            symToWork, 
+            hscratch]
   rw [hfinal] at hcomb
   unfold prepareClauseKinds
   have hsteps' :
@@ -899,7 +893,7 @@ theorem prepareClauseKinds_exits (formula : Formula ℕ)
           2 * (List.map (fun a => (bitMixedMarker a).length)
             (bitsOfClause width clause)).sum
        else 13 * width + parseClauseCost clause + 9) := by
-    cases hval : hasMixedPolarity formula[i.val] <;> simp [hval] <;> omega
+    cases hval : hasMixedPolarity formula[i.val] <;> simp [] <;> omega
   have hflat : (List.flatMap bitMixedMarker (bitsOfClause width clause)).length =
       (List.map (fun a => (bitMixedMarker a).length)
         (bitsOfClause width clause)).sum :=
@@ -1605,7 +1599,7 @@ private theorem clauseKindsWork_eq_map_kind (formula : Formula ℕ)
     clauseKindsWork formula i = (clauseScanKinds formula i).map WorkSymbol.kind := by
   rw [clauseScanKinds_map_kind]
 
-def clausePanelCost (family : ScanBlockFamily) (formula : Formula ℕ)
+def clausePanelCost (_family : ScanBlockFamily) (formula : Formula ℕ)
     (i : Fin formula.length) : Nat :=
   let width := formulaUnarySize formula + 1
   let clause := formula[i.val]
@@ -1855,7 +1849,7 @@ private theorem clauseFinalState_eq
             emittedClausePanel family formula j).take i.val ++
             [emittedClausePanel family formula i] := by
         rw [List.take_add_one]
-        rw [List.getElem?_eq_getElem (by simpa using i.isLt)]
+        rw [List.getElem?_eq_getElem (by simp)]
         simp
       rw [htake]
       have hpanel : workTokens (emittedClausePanel family formula i) =
@@ -1866,7 +1860,7 @@ private theorem clauseFinalState_eq
         simp [emittedClausePanel, emittedClausePrefix, workTokens, more,
           List.append_assoc]
       simp only [List.flatten_append, List.flatten_cons, List.flatten_nil,
-        List.append_nil, hpanel, workTokens_append, List.map_append,
+        List.append_nil, hpanel, workTokens_append, 
         List.reverse_append, List.append_assoc]
     · simp only [more, ↓reduceIte, hS7]
       rw [setW_self, hS6]
@@ -1881,7 +1875,7 @@ private theorem clauseFinalState_eq
             emittedClausePanel family formula j).take i.val ++
             [emittedClausePanel family formula i] := by
         rw [List.take_add_one]
-        rw [List.getElem?_eq_getElem (by simpa using i.isLt)]
+        rw [List.getElem?_eq_getElem (by simp)]
         simp
       rw [htake]
       have hpanel : workTokens (emittedClausePanel family formula i) =
@@ -1891,7 +1885,7 @@ private theorem clauseFinalState_eq
         simp [emittedClausePanel, emittedClausePrefix, workTokens, more,
           List.append_assoc]
       simp only [List.flatten_append, List.flatten_cons, List.flatten_nil,
-        List.append_nil, hpanel, workTokens_append, List.map_append,
+        List.append_nil, hpanel, workTokens_append, 
         List.reverse_append, List.append_assoc]
   have hStageOther : ∀ q : MachineStack,
       q ≠ .work .kinds → q ≠ .work .localRows → q ≠ .work .rowCopy →
@@ -2549,7 +2543,7 @@ private theorem clausePanel_exits (family : ScanBlockFamily)
       · subst hq
         simp [S6, setW, hrep]
       · rw [Function.update_of_ne hq]
-        simp [S6, setW, setW_apply_of_ne, hq]
+        simp [S6, setW, hq]
     rw [hpost] at h
     exact h
 
@@ -2929,8 +2923,8 @@ theorem formulaCellEmitter_exits (family : ScanBlockFamily)
     (hrowCopy : S0 (.work .rowCopy) = [])
     (hlocalRows : S0 (.work .localRows) = [])
     (hblock : S0 (.work .blockCols) = marks (formulaUnarySize formula + 1))
-    (hblockRows : S0 (.work .blockRows) = marks formula.length)
-    (hformula : S0 (.work .formula) = (encode formula).map symToWork) :
+    (_hblockRows : S0 (.work .blockRows) = marks formula.length)
+    (_hformula : S0 (.work .formula) = (encode formula).map symToWork) :
     (formulaCellEmitter family).Exits
       (formulaLoopState family formula 0 S0)
       (loopSteps (fun i : ℕ => if h : i < formula.length then
@@ -2951,7 +2945,7 @@ theorem formulaCellEmitter_exits (family : ScanBlockFamily)
         (Sseq (i + 1)) := by
     intro i hi
     let i' : Fin formula.length := ⟨i, hi⟩
-    rw [dif_pos hi]
+    rw [dite_eq_left hi]
     have hS : Sseq i = formulaLoopState family formula i' S0 := rfl
     have hk := formulaLoopState_other family formula i S0 (.work .kinds)
       (by decide) (by decide) (by decide)

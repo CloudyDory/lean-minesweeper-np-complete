@@ -830,7 +830,7 @@ lemma tileMines_getD {rows cols : ℕ} (mines : List Bool) {tr tc dr dc : ℕ}
       globalMine cols mines (8 * tr + dr) (8 * tc + dc) := by
   have hidx : dr * 7 + dc < 49 := by omega
   rw [List.getD_eq_getElem?_getD]
-  simp only [tileMines, List.getElem?_ofFn, dif_pos hidx]
+  simp only [tileMines, List.getElem?_ofFn, dite_eq_left hidx]
   have hdiv : (dr * 7 + dc) / 7 = dr := div7_mul_add dr dc hdc
   have hmod : (dr * 7 + dc) % 7 = dc := mod7_mul_add dr dc hdc
   simp [hdiv, hmod]
@@ -1237,7 +1237,7 @@ lemma tileMines_assignmentConsistent {rows cols : ℕ} (grid : Grid rows cols)
       have hdc6 : dc < 6 := by
         dsimp [dc]
         exact hcoords.2.2.2
-      simp only [hloc]
+      simp only []
       constructor
       · rw [hMine]
         exact hmatch.1
@@ -1390,7 +1390,7 @@ private lemma addOffset_pp (r c : ℕ) :
   have h1 := int_ofNat_add_one r
   have h2 := int_ofNat_add_one c
   rw [h1, h2]
-  simp [Int.toNat_natCast]
+  simp []
   omega
 
 private lemma neighborTileInfo_fixed {rows cols : ℕ} (grid : Grid rows cols)
@@ -1511,7 +1511,7 @@ private lemma gapCounts_vcenter {rows cols : ℕ} (grid : Grid rows cols)
     htb htc (by decide) (by decide) (by decide) (by decide)
   simp only [neighborOffsets, List.foldl_cons, List.foldl_nil,
     hnn, hnz, hnp, hzn, hzp, hpn, hpz, hpp, er0, er1, ec0, ec1,
-    n1, n2, n3, n4, n5, n6, n7, n8, n9]
+    n1, n2, n3, n4, n6, n7, n8, n9]
   cases hT : (grid.tile ⟨tr, htr⟩ ⟨tc, htc⟩).active .bottom <;>
     cases hB : (grid.tile ⟨tr + 1, htb⟩ ⟨tc, htc⟩).active .top <;>
     simp_all
@@ -1529,7 +1529,7 @@ private lemma gapClueNat_hcenter {rows cols : ℕ} (grid : Grid rows cols)
   have hc : (8 * tc + 7) % 8 = 7 := mod8_mul_add tc 7 (by omega)
   have hrd : (8 * tr + 3) / 8 = tr := div8_mul_add tr 3 (by omega)
   have hcd : (8 * tc + 7) / 8 = tc := div8_mul_add tc 7 (by omega)
-  simp only [hr, hc, hrd, hcd, htr, htc, htd, and_self, if_false, ite_true]
+  simp only [hr, hc, hrd, hcd, htr, htc, htd, and_self, ite_true]
   cases hL : (grid.tile ⟨tr, htr⟩ ⟨tc, htc⟩).active .right <;>
     cases hR : (grid.tile ⟨tr, htr⟩ ⟨tc + 1, htd⟩).active .left <;>
     simp_all [gluePairValue]
@@ -1547,7 +1547,7 @@ private lemma gapClueNat_vcenter {rows cols : ℕ} (grid : Grid rows cols)
   have hc : (8 * tc + 3) % 8 = 3 := mod8_mul_add tc 3 (by omega)
   have hrd : (8 * tr + 7) / 8 = tr := div8_mul_add tr 7 (by omega)
   have hcd : (8 * tc + 3) / 8 = tc := div8_mul_add tc 3 (by omega)
-  simp only [hr, hc, hrd, hcd, htr, htb, htc, and_self, if_false, ite_true]
+  simp only [hr, hc, hrd, hcd, htr, htb, htc, and_self, ite_true]
   cases hT : (grid.tile ⟨tr, htr⟩ ⟨tc, htc⟩).active .bottom <;>
     cases hB : (grid.tile ⟨tr + 1, htb⟩ ⟨tc, htc⟩).active .top <;>
     simp_all [gluePairValue]
@@ -1809,7 +1809,7 @@ private lemma localMinesFor_spec (grid : Grid rows cols) (bits : PortAssignment 
       portBits (localMinesFor grid bits hsat tr tc) =
         fullPorts (grid.tile ⟨tr, htr⟩ ⟨tc, htc⟩) (bits ⟨tr, htr⟩ ⟨tc, htc⟩) := by
   unfold localMinesFor
-  simp only [dif_pos htr, dif_pos htc]
+  simp only [dite_eq_left htr, dite_eq_left htc]
   exact Classical.choose_spec
     (tileBoard_complete_any (grid.tile ⟨tr, htr⟩ ⟨tc, htc⟩)
       (tileBoard_fullRel_extendPorts (hsat.1 ⟨tr, htr⟩ ⟨tc, htc⟩)))
@@ -1912,7 +1912,7 @@ private lemma offsetMine_assembled_tile (grid : Grid rows cols)
     dsimp [renderGrid]
     omega
   unfold offsetMine cellBitAt
-  simp only [hRlt, hClt, true_and, ite_true]
+  simp only [hRlt, hClt, true_and]
   rw [assembledMines_getD_coord grid bits hsat hRlt hClt,
     assembledGlobalMine_tile grid bits hsat htr htc hdr hdc]
 
@@ -1922,7 +1922,7 @@ private lemma offsetMine_assembled_gap (grid : Grid rows cols)
     (hgap : coarsePosition r c = none) :
     offsetMine (renderGrid grid) (assembledMines grid bits hsat) (some r) (some c) = 0 := by
   unfold offsetMine
-  simp only [hr, hc, true_and, ite_true]
+  simp only [hr, hc, true_and]
   rw [assembledMines_getD_coord grid bits hsat hr hc,
     assembledGlobalMine_gap grid bits hsat hgap]
   rfl
@@ -1973,7 +1973,7 @@ private lemma neighborCoord_eight_mul_zero (n : ℕ) :
   cases n with
   | zero => rfl
   | succ n =>
-      simp [neighborCoord, Nat.succ_ne_zero]
+      simp [neighborCoord]
 
 private lemma fineCell_gap (grid : Grid rows cols) {r c : ℕ}
     (hgap : coarsePosition r c = none) :
@@ -2182,9 +2182,9 @@ private lemma horizontal_gap_ok_of_global {rows cols : ℕ} (grid : Grid rows co
   · rw [hL, hR] at hclue'
     norm_num at hclue'
     dsimp [bL, bR] at hclue'
-    refine ⟨by simp [hL, hR], ?_⟩
+    refine ⟨by simp [], ?_⟩
     intro htrue
-    simp [hL] at htrue
+    simp [] at htrue
   · rw [hL, hR] at hclue'
     norm_num at hclue'
     dsimp [bL, bR] at hclue'
@@ -2204,7 +2204,7 @@ private lemma horizontal_gap_ok_of_global {rows cols : ℕ} (grid : Grid rows co
   · rw [hL, hR] at hclue'
     norm_num at hclue'
     dsimp [bL, bR] at hclue'
-    refine ⟨by simp [hL, hR], ?_⟩
+    refine ⟨by simp [], ?_⟩
     intro _
     unfold ExactlyOne
     omega
@@ -2259,9 +2259,9 @@ private lemma vertical_gap_ok_of_global {rows cols : ℕ} (grid : Grid rows cols
   · rw [hT, hB] at hclue'
     norm_num at hclue'
     dsimp [bT, bB] at hclue'
-    refine ⟨by simp [hT, hB], ?_⟩
+    refine ⟨by simp [], ?_⟩
     intro htrue
-    simp [hT] at htrue
+    simp [] at htrue
   · rw [hT, hB] at hclue'
     norm_num at hclue'
     dsimp [bT, bB] at hclue'
@@ -2281,7 +2281,7 @@ private lemma vertical_gap_ok_of_global {rows cols : ℕ} (grid : Grid rows cols
   · rw [hT, hB] at hclue'
     norm_num at hclue'
     dsimp [bT, bB] at hclue'
-    refine ⟨by simp [hT, hB], ?_⟩
+    refine ⟨by simp [], ?_⟩
     intro _
     unfold ExactlyOne
     omega
@@ -2670,7 +2670,7 @@ private lemma adjacentMines_assembled_vgap (grid : Grid rows cols)
         neighborCoord (8 * i + 1) 0 = some (8 * i + 1 - 1) :=
           neighborCoord_zero_pos (by omega)
         _ = some (8 * i + 0) := by
-          congr 1 <;> omega
+          congr 1
     have hr1 : neighborCoord (8 * i + 1) 1 = some (8 * i + 1) := neighborCoord_one _
     have hr2 : neighborCoord (8 * i + 1) 2 = some (8 * i + 2) := neighborCoord_two _
     simp only [hr0, hr1, hr2, hc0, hc1, hc2]
@@ -2808,7 +2808,7 @@ lemma gapClueNat_hgap (grid : Grid rows cols) {i j lc : ℕ}
   have hr : (8 * i + 7) % 8 = 7 := mod8_mul_add i 7 (by decide)
   have hri : (8 * i + 7) / 8 = i := div8_mul_add i 7 (by decide)
   interval_cases lc <;>
-    simp [hr, hri, mod8_mul_add, div8_mul_add, hi, hi0, hj]
+    simp [hr, hri, div8_mul_add, hi, hi0, hj]
 
 lemma gapClueNat_vgap (grid : Grid rows cols) {i j lr : ℕ}
     (hi : i < rows) (hj : j + 1 < cols) (hlr : lr < 7) :
@@ -2827,7 +2827,7 @@ lemma gapClueNat_vgap (grid : Grid rows cols) {i j lr : ℕ}
   have hc : (8 * j + 7) % 8 = 7 := mod8_mul_add j 7 (by decide)
   have hcj : (8 * j + 7) / 8 = j := div8_mul_add j 7 (by decide)
   interval_cases lr <;>
-    simp [hc, hcj, mod8_mul_add, div8_mul_add, hi, hj0, hj]
+    simp [hc, hcj, div8_mul_add, hi, hj0, hj]
 
 private lemma hgap_center_ports (grid : Grid rows cols)
     (bits : PortAssignment grid) (hsat : grid.Satisfies bits)
@@ -2928,7 +2928,7 @@ private lemma adjacentMines_assembled_intersection (grid : Grid rows cols)
     calc
       neighborCoord (8 * i + 7) 2 = some (8 * i + 7 + 1) := neighborCoord_two _
       _ = some (8 * (i + 1) + 0) := by
-        congr 1 <;> omega
+        congr 1
   have hc0 : neighborCoord (8 * j + 7) 0 = some (8 * j + 6) :=
     neighborCoord_zero_pos (by omega)
   have hc1 : neighborCoord (8 * j + 7) 1 = some (8 * j + 7) := neighborCoord_one _
@@ -2936,7 +2936,7 @@ private lemma adjacentMines_assembled_intersection (grid : Grid rows cols)
     calc
       neighborCoord (8 * j + 7) 2 = some (8 * j + 7 + 1) := neighborCoord_two _
       _ = some (8 * (j + 1) + 0) := by
-        congr 1 <;> omega
+        congr 1
   simp only [hr0, hr1, hr2, hc0, hc1, hc2]
   have hrmod : (8 * i + 7) % 8 = 7 := mod8_mul_add i 7 (by decide)
   have hcmod : (8 * j + 7) % 8 = 7 := mod8_mul_add j 7 (by decide)
@@ -2963,7 +2963,7 @@ private lemma adjacentMines_assembled_gap_eq (grid : Grid rows cols)
       gapClueNat grid r c % 9 := by
   have hres : r % 8 = 7 ∨ c % 8 = 7 := by
     by_contra h
-    push_neg at h
+    push Not at h
     have hr8 : r % 8 < 8 := Nat.mod_lt r (by decide)
     have hc8 : c % 8 < 8 := Nat.mod_lt c (by decide)
     have hboth : r % 8 < 7 ∧ c % 8 < 7 := ⟨by omega, by omega⟩
@@ -2998,7 +2998,7 @@ private lemma adjacentMines_assembled_gap_eq (grid : Grid rows cols)
         (hframe (i + 1) j hi hj0) (hframe (i + 1) (j + 1) hi hj)
       have hclue : gapClueNat grid (8 * i + 7) (8 * j + 7) = 4 := by
         unfold gapClueNat
-        simp [mod8_mul_add]
+        simp []
       rw [hadj, hclue]
     · let i := r / 8
       let j := c / 8
@@ -3054,7 +3054,7 @@ private lemma adjacentMines_assembled_gap_eq (grid : Grid rows cols)
         (hframe (i + 1) j hi hj0) (hframe (i + 1) (j + 1) hi hj)
       have hclue : gapClueNat grid (8 * i + 7) (8 * j + 7) = 4 := by
         unfold gapClueNat
-        simp [mod8_mul_add]
+        simp []
       rw [hadj, hclue]
     · let i := r / 8
       let j := c / 8

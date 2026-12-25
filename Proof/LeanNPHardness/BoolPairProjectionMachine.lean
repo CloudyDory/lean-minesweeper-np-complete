@@ -163,7 +163,7 @@ noncomputable def computableInPolyTime :
   outputsFun pair := by
     rcases pair with ⟨b, bits⟩
     have run := outputsInTime b bits
-    simp only [PairEncoding.finEncoding_encode, finEncodingBoolBool, boolEncoding, encodeBool,
+    simp only [PairEncoding.finEncoding_encode, finEncodingBoolBool, boolEncoding, 
       RawBoolList.finEncoding, Equiv.refl, Equiv.invFun_as_coe, Equiv.coe_fn_symm_mk,
       Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one]
     simpa [Nat.add_assoc] using run

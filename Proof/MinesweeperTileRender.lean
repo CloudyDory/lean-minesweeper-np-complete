@@ -92,7 +92,7 @@ def tileBoard : Tile → Board
 
 /-- Coarse position of a fine coordinate, if it lies inside a tile. -/
 def coarsePosition (r c : ℕ) : Option ((ℕ × ℕ) × (ℕ × ℕ)) :=
-  if hr : r % 8 < 7 ∧ c % 8 < 7 then
+  if _hr : r % 8 < 7 ∧ c % 8 < 7 then
     some ((r / 8, c / 8), (r % 8, c % 8))
   else none
 
@@ -117,7 +117,7 @@ def neighborOffsets : List (Int × Int) :=
 def addOffset (r c : ℕ) (off : Int × Int) : Option (ℕ × ℕ) :=
   let rr := Int.ofNat r + off.1
   let cc := Int.ofNat c + off.2
-  if h : 0 ≤ rr ∧ 0 ≤ cc then
+  if _h : 0 ≤ rr ∧ 0 ≤ cc then
     some (rr.toNat, cc.toNat)
   else none
 
@@ -131,7 +131,7 @@ def neighborTileInfo {rows cols : ℕ} (grid : Grid rows cols) (nr nc : ℕ) :
   | some ((tr, tc), (dr, dc)) =>
       if ht : tr < rows ∧ tc < cols then
         let t := grid.tile ⟨tr, ht.1⟩ ⟨tc, ht.2⟩
-        if hb : isBoundaryCell dr dc = true then
+        if _hb : isBoundaryCell dr dc = true then
           match boundaryDir? dr dc with
           | none => some (true, false)
           | some dir =>

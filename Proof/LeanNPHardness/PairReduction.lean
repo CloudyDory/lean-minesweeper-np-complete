@@ -214,9 +214,9 @@ theorem liftReduction_stepAux {Γ₀ Γ₁ Δ : Type}
         ih (update state) machineContents
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
-      · simpa only [liftReductionStmt, TM2.stepAux, h, cond_true] using
+      · simpa only [liftReductionStmt, TM2.stepAux, h, Bool.cond_true] using
           ihYes state machineContents
-      · simpa only [liftReductionStmt, TM2.stepAux, h, cond_false] using
+      · simpa only [liftReductionStmt, TM2.stepAux, h, Bool.cond_false] using
           ihNo state machineContents
   | goto next =>
       rfl

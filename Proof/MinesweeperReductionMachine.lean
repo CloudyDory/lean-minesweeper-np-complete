@@ -1,3 +1,4 @@
+import Proof.MinesweeperGeometry
 import Proof.MinesweeperGridBlockCompiler
 import Proof.MinesweeperTileRender
 import Proof.LeanNPHardness.UnaryCNF
@@ -41,8 +42,8 @@ def formulaToBoard (family : ScanBlockFamily) (formula : Formula ℕ) : Board :=
 
 theorem eight_mul_scanBlockStride (n : ℕ) :
     8 * (scanBlockStride * n) = 672 * n := by
-  unfold scanBlockStride
-  rw [← Nat.mul_assoc]
+  rw [← Nat.mul_assoc, eight_mul_scanBlockStride_eq_fineBlockStride,
+    fineBlockStride_mul_eq]
 
 theorem eight_mul_scanMacroRows (formula : Formula ℕ) :
     8 * (scanBlockStride * scanMacroRows formula) = 1344 * formula.length := by
@@ -56,6 +57,11 @@ theorem eight_mul_scanMacroCols (formula : Formula ℕ) :
   rw [eight_mul_scanBlockStride]
   unfold scanMacroCols
   ring
+
+/-- `8 * scanBlockStride * m = fineBlockStride * m` for any macro count `m`. -/
+theorem eight_mul_scanBlockStride_mul (m : ℕ) :
+    8 * (scanBlockStride * m) = fineBlockStride * m := by
+  rw [eight_mul_scanBlockStride, fineBlockStride_mul_eq]
 
 theorem shifted_cols_sub_one (formula : Formula ℕ) :
     1344 * (formulaUnarySize formula + 1) + 2016 - 1 =
@@ -139,8 +145,7 @@ theorem formulaToBoard_encode_length_le (family : ScanBlockFamily) (formula : Fo
     nlinarith
   have hcells : (formulaToBoard family formula).cells.length =
       (formulaToBoard family formula).rows * (formulaToBoard family formula).cols := by
-    simpa [formulaToBoard] using
-      (renderGrid_cells_length (family.flatten (formulaScanKinds formula)))
+    simp [formulaToBoard]
   have hprod : (formulaToBoard family formula).rows *
       (formulaToBoard family formula).cols ≤ (1344 * D) * (3359 * D) :=
     Nat.mul_le_mul hrows hcols
@@ -177,7 +182,7 @@ theorem tileTokenAt_eq_table_getD (t : Tile) {dr dc : ℕ}
     tileTokenAt t dr dc = (tileTokenTable t).getD (dr * 7 + dc) .covered := by
   simp only [tileTokenAt, tileTokenTable, List.getD_eq_getElem?_getD, List.getElem?_ofFn]
   have hidx : dr * 7 + dc < 49 := by omega
-  rw [dif_pos hidx]
+  rw [dite_eq_left hidx]
   have hdiv : (dr * 7 + dc) / 7 = dr := by
     rw [Nat.mul_comm, Nat.mul_add_div (by decide : 0 < 7)]
     simp [Nat.div_eq_of_lt hdc]
@@ -282,7 +287,7 @@ theorem fineCell_rowGap_fixed {rows cols : ℕ} (grid : Grid rows cols)
     rw [eight_mul_add_mod, Nat.mod_eq_of_lt (by omega : dc < 8)]
   have hdiv : (8 * C + dc) / 8 = C := by
     rw [eight_mul_add_div, Nat.div_eq_of_lt (by omega : dc < 8)]; simp
-  rcases hdc with rfl | rfl | rfl | rfl <;> simp [gapClueNat, hr, hc, hdiv]
+  rcases hdc with rfl | rfl | rfl | rfl <;> simp [gapClueNat, hr, hc]
 
 theorem fineCell_colGap_fixed {rows cols : ℕ} (grid : Grid rows cols)
     (R C dr : ℕ) (hdr : dr = 0 ∨ dr = 1 ∨ dr = 5 ∨ dr = 6) :
@@ -299,7 +304,7 @@ theorem fineCell_colGap_fixed {rows cols : ℕ} (grid : Grid rows cols)
   have hc : (8 * C + 7) % 8 = 7 := by rw [eight_mul_add_mod]
   have hdiv : (8 * R + dr) / 8 = R := by
     rw [eight_mul_add_div, Nat.div_eq_of_lt (by omega : dr < 8)]; simp
-  rcases hdr with rfl | rfl | rfl | rfl <;> simp [gapClueNat, hr, hc, hdiv]
+  rcases hdr with rfl | rfl | rfl | rfl <;> simp [gapClueNat, hr, hc]
 
 theorem fineCell_rowGap_active {rows cols : ℕ} (grid : Grid rows cols)
     {R C dc : ℕ} (hdc : dc = 2 ∨ dc = 3 ∨ dc = 4)
@@ -545,7 +550,7 @@ theorem countEnds_append (left right : List Sym) :
   induction left with
   | nil => simp
   | cons s left ih =>
-      cases s <;> simp [ih, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+      cases s <;> simp [ih, Nat.add_assoc, Nat.add_comm]
 
 theorem countEnds_le_length (xs : List Sym) : countEnds xs ≤ xs.length := by
   induction xs with
@@ -625,7 +630,7 @@ theorem intakeHandler_exits (src : List Sym) (i : ℕ) (hi : i < src.length) :
         (intakeState src (i + 1)) (.work .formulaRev) := by
     simp only [intakeState]
     rw [htake, List.map_append, List.map_singleton, List.reverse_append]
-    simp [symToWork, List.append_assoc]
+    simp [symToWork]
   have hmarks : [WorkSymbol.mark] ++ (intakeState src i) (.work .size) =
       (intakeState src (i + 1)) (.work .size) := by
     simp only [intakeState]
@@ -798,7 +803,7 @@ theorem repeatPushStacks_dst (S : RStacks) (src dst : WorkName) (xs : List WorkS
   simp [repeatPushStacks]
 
 theorem repeatPushStacks_of_ne (S : RStacks) (src dst : WorkName) (xs : List WorkSymbol)
-    (done rem : ℕ) (hne : src ≠ dst) (q : WorkName) (hqs : q ≠ src) (hqd : q ≠ dst) :
+    (done rem : ℕ) (_hne : src ≠ dst) (q : WorkName) (hqs : q ≠ src) (hqd : q ≠ dst) :
     repeatPushStacks S src dst xs done rem (.work q) = S (.work q) := by
   simp [repeatPushStacks, Function.update_of_ne (work_ne hqs), Function.update_of_ne (work_ne hqd)]
 
@@ -848,7 +853,7 @@ theorem repeatPush_exits (src dst : WorkName) (hne : src ≠ dst)
           by_cases hqd : q = dst
           · subst q
             rw [Function.update_self, repeatPushStacks_dst, repeatPushStacks_dst]
-            simp [List.replicate_succ, List.flatten_cons, List.append_assoc, List.replicate_succ']
+            simp [List.replicate_succ, List.flatten_cons, List.append_assoc]
           · rw [Function.update_of_ne (work_ne hqd)]
             by_cases hqs : q = src
             · subst q
@@ -952,7 +957,7 @@ theorem prepareLayout_exits (src : List Sym) :
     simpa [S1, S0, formulaReadyState, m] using h1
   have h2 := copyWork_exits .size .blockCols .scratch
     (by decide) (by decide) (by decide) S1
-    (by simp [S1, S0, formulaReadyState, n])
+    (by simp [S1, S0, formulaReadyState])
   have h2' : (copyWork .size .blockCols .scratch).Exits S1 (4 * n + 2) S2 := by
     simpa [S2, S1, S0, formulaReadyState, n] using h2
   have h3 := pushWork_exits .blockCols [WorkSymbol.mark] S2
@@ -1181,8 +1186,8 @@ theorem emitBoardHeader_exits (S : RStacks) (rows cols : ℕ)
     simpa [S₂] using pushList_exits (Γ := MachineAlphabet) (.work .rev)
       [WorkSymbol.token .separator] S₁
   have hS₂cc : S₂ (.work .counterCopy) = marks cols := by
-    simp [S₂, S₁, hcols, Function.update_of_ne (work_ne counterCopy_ne_rev),
-      Function.update_of_ne (work_ne counter_ne_counterCopy.symm)]
+    simp [S₂, S₁, hcols, 
+      ]
   have hsecond := emitMarkLoop_exits .counterCopy counterCopy_ne_rev S₂ cols hS₂cc
   let S₃ : RStacks :=
     Function.update
@@ -1496,7 +1501,7 @@ noncomputable def formulaTransducerComputable (family : ScanBlockFamily)
         (Polynomial.C 200000000 * (Polynomial.X + 1) ^ 2 + certificate.bound) =
           200000000 * D ^ 2 + certificate.bound.eval L
       simp [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_pow,
-        Polynomial.eval_X, Polynomial.eval_one, Polynomial.eval_C, D, L, src]
+        Polynomial.eval_X, Polynomial.eval_one, D, L, src]
     rw [hEval]
     exact ⟨hRunMapped.toEvalsTo, hRunMapped.steps_le_m.trans hT⟩
 

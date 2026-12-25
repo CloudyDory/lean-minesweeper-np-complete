@@ -1,6 +1,6 @@
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Fintype.Pi
-import Proof.MinesweeperSparseGrid
+import Proof.MinesweeperBlockCertificate
 
 set_option maxRecDepth 100000
 
@@ -12,6 +12,11 @@ namespace MinesweeperGrid
 Generated from the five original sparse scan blocks by deleting redundant
 full straight rows and columns and padding with straight extension wires to
 a common geometry.
+
+Each block is presented as data (row table, root list, node table, clause list,
+root masks) plus a few `decide` facts, and the shared obligations
+(`BlockOuterPortsOnly` and `BlockBoundarySatisfiable ↔ kind.Rel`) are supplied
+by the generic `BlockCertificate` engine in `Proof.MinesweeperBlockCertificate`.
 -/
 
 private def noneRows : List ScanRow := [
@@ -1013,86 +1018,41 @@ private theorem none_root_boundary :
           (evalCode (extendFin noneRoots.length f) 13) := by
   decide
 
-private theorem none_outer_ports_only : BlockOuterPortsOnly noneGrid := by
-  decide
-
-private theorem none_boundary_iff (x s xp sp : Bool) :
-    BlockBoundarySatisfiable noneGrid x s xp sp ↔ ScanKind.none.Rel x s xp sp := by
-  constructor
-  · rintro ⟨bits, hs, hx, hsp, hxp, hsL⟩
-    have hsort := none_rowsSorted
-    have hnodes := none_nodesCheck
-    have hclauses := none_clausesCheck
-    have hch : clausesHoldB (rootValue noneRows bits noneRoots) noneClauses = true :=
-      clausesHoldB_true hsort hs hnodes hclauses
-    let f : Fin noneRoots.length → Bool := fun i => rootValue noneRows bits noneRoots i.val
-    have hchFin : clausesHoldB (extendFin noneRoots.length f) noneClauses = true := by
-      dsimp only [f]
-      rw [extendFin_rootValue noneRows bits noneRoots]
-      exact hch
-    have hfin := none_root_boundary f hchFin
-    rw [extendFin_rootValue noneRows bits noneRoots] at hfin
-    have hcode_top : clauseNodeCode (nodeAt noneNodes 0) = 0 := by decide
-    have hbase_top : NodeBase noneRows noneRoots (nodeAt noneNodes 0) :=
-      nodeBase_of_check hnodes (by decide : 0 < noneNodes.size)
-    have hbit_top : nodeBit noneRows bits (nodeAt noneNodes 0) = (bits blockTopRow blockMidCol).top := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_top (r := 0) (c := 41) (d := .top) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨0, by decide⟩ ⟨41, by decide⟩).get .top = (bits blockTopRow blockMidCol).get .top := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_top : evalCode (rootValue noneRows bits noneRoots) 0 = x := by
-      rw [← hcode_top]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 0 < noneNodes.size)]
-      rw [hbit_top, hx]
-    have hcode_right : clauseNodeCode (nodeAt noneNodes 381) = 13 := by decide
-    have hbase_right : NodeBase noneRows noneRoots (nodeAt noneNodes 381) :=
-      nodeBase_of_check hnodes (by decide : 381 < noneNodes.size)
-    have hbit_right : nodeBit noneRows bits (nodeAt noneNodes 381) = (bits blockMidRow blockRightCol).right := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_right (r := 41) (c := 83) (d := .right) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨41, by decide⟩ ⟨83, by decide⟩).get .right = (bits blockMidRow blockRightCol).get .right := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_right : evalCode (rootValue noneRows bits noneRoots) 13 = sp := by
-      rw [← hcode_right]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 381 < noneNodes.size)]
-      rw [hbit_right, hsp]
-    have hcode_bottom : clauseNodeCode (nodeAt noneNodes 821) = 27 := by decide
-    have hbase_bottom : NodeBase noneRows noneRoots (nodeAt noneNodes 821) :=
-      nodeBase_of_check hnodes (by decide : 821 < noneNodes.size)
-    have hbit_bottom : nodeBit noneRows bits (nodeAt noneNodes 821) = (bits blockBottomRow blockMidCol).bottom := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_bottom (r := 83) (c := 41) (d := .bottom) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨83, by decide⟩ ⟨41, by decide⟩).get .bottom = (bits blockBottomRow blockMidCol).get .bottom := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_bottom : evalCode (rootValue noneRows bits noneRoots) 27 = xp := by
-      rw [← hcode_bottom]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 821 < noneNodes.size)]
-      rw [hbit_bottom, hxp]
-    have hcode_left : clauseNodeCode (nodeAt noneNodes 577) = 19 := by decide
-    have hbase_left : NodeBase noneRows noneRoots (nodeAt noneNodes 577) :=
-      nodeBase_of_check hnodes (by decide : 577 < noneNodes.size)
-    have hbit_left : nodeBit noneRows bits (nodeAt noneNodes 577) = (bits blockMidRow blockLeftCol).left := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_left (r := 41) (c := 0) (d := .left) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨41, by decide⟩ ⟨0, by decide⟩).get .left = (bits blockMidRow blockLeftCol).get .left := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_left : evalCode (rootValue noneRows bits noneRoots) 19 = s := by
-      rw [← hcode_left]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 577 < noneNodes.size)]
-      rw [hbit_left, hsL]
-    rw [heval_top, heval_left, heval_bottom, heval_right] at hfin
-    exact hfin
-  · intro hrel
-    have hidx := none_idx_allowed x s xp sp hrel
-    refine ⟨rowsBits noneRows noneRootMask
-      (boundaryMaskIndex x s xp sp), ?_, ?_, ?_, ?_, ?_⟩
-    · exact rowsGrid_satisfies noneRows noneRootMask _ (List.all_eq_true.mp none_rowsMasksCheck _ hidx)
+set_option maxHeartbeats 1000000 in
+private def noneCertificate : BlockCertificate where
+  kind := ScanKind.none
+  rows := noneRows
+  roots := noneRoots
+  table := noneNodes
+  entries := noneClauses
+  rootMask := noneRootMask
+  idxSet := [0, 5, 10, 15]
+  nodeTop := 0
+  nodeRight := 381
+  nodeBottom := 821
+  nodeLeft := 577
+  codeTop := 0
+  codeRight := 13
+  codeBottom := 27
+  codeLeft := 19
+  rowsSorted := none_rowsSorted
+  nodesOk := none_nodesCheck
+  clausesOk := none_clausesCheck
+  masksOk := none_rowsMasksCheck
+  idxAllowed := none_idx_allowed
+  rootBoundary := none_root_boundary
+  topFacts := by decide
+  rightFacts := by decide
+  bottomFacts := by decide
+  leftFacts := by decide
+  outerPorts := by decide
+  witnessRel := by
+    intro x s xp sp hrel
+    refine ⟨?_, ?_, ?_, ?_⟩
     all_goals
-      simp only [rowsBits, none_spec_top, none_spec_right, none_spec_bottom, none_spec_left, blockTopRow, blockMidRow, blockBottomRow, blockLeftCol, blockMidCol, blockRightCol]
+      simp only [rowsBits, 
+        blockTopRow, blockMidRow, blockBottomRow, blockLeftCol,
+        blockMidCol, blockRightCol]
       cases x <;> cases s <;> cases xp <;> cases sp <;> simp_all [ScanKind.Rel] <;> decide
 
 private def positiveRows : List ScanRow := [
@@ -1949,86 +1909,41 @@ private theorem positive_root_boundary :
           (evalCode (extendFin positiveRoots.length f) 9) := by
   decide
 
-private theorem positive_outer_ports_only : BlockOuterPortsOnly positiveGrid := by
-  decide
-
-private theorem positive_boundary_iff (x s xp sp : Bool) :
-    BlockBoundarySatisfiable positiveGrid x s xp sp ↔ ScanKind.positive.Rel x s xp sp := by
-  constructor
-  · rintro ⟨bits, hs, hx, hsp, hxp, hsL⟩
-    have hsort := positive_rowsSorted
-    have hnodes := positive_nodesCheck
-    have hclauses := positive_clausesCheck
-    have hch : clausesHoldB (rootValue positiveRows bits positiveRoots) positiveClauses = true :=
-      clausesHoldB_true hsort hs hnodes hclauses
-    let f : Fin positiveRoots.length → Bool := fun i => rootValue positiveRows bits positiveRoots i.val
-    have hchFin : clausesHoldB (extendFin positiveRoots.length f) positiveClauses = true := by
-      dsimp only [f]
-      rw [extendFin_rootValue positiveRows bits positiveRoots]
-      exact hch
-    have hfin := positive_root_boundary f hchFin
-    rw [extendFin_rootValue positiveRows bits positiveRoots] at hfin
-    have hcode_top : clauseNodeCode (nodeAt positiveNodes 0) = 0 := by decide
-    have hbase_top : NodeBase positiveRows positiveRoots (nodeAt positiveNodes 0) :=
-      nodeBase_of_check hnodes (by decide : 0 < positiveNodes.size)
-    have hbit_top : nodeBit positiveRows bits (nodeAt positiveNodes 0) = (bits blockTopRow blockMidCol).top := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_top (r := 0) (c := 41) (d := .top) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨0, by decide⟩ ⟨41, by decide⟩).get .top = (bits blockTopRow blockMidCol).get .top := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_top : evalCode (rootValue positiveRows bits positiveRoots) 0 = x := by
-      rw [← hcode_top]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 0 < positiveNodes.size)]
-      rw [hbit_top, hx]
-    have hcode_right : clauseNodeCode (nodeAt positiveNodes 449) = 9 := by decide
-    have hbase_right : NodeBase positiveRows positiveRoots (nodeAt positiveNodes 449) :=
-      nodeBase_of_check hnodes (by decide : 449 < positiveNodes.size)
-    have hbit_right : nodeBit positiveRows bits (nodeAt positiveNodes 449) = (bits blockMidRow blockRightCol).right := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_right (r := 41) (c := 83) (d := .right) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨41, by decide⟩ ⟨83, by decide⟩).get .right = (bits blockMidRow blockRightCol).get .right := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_right : evalCode (rootValue positiveRows bits positiveRoots) 9 = sp := by
-      rw [← hcode_right]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 449 < positiveNodes.size)]
-      rw [hbit_right, hsp]
-    have hcode_bottom : clauseNodeCode (nodeAt positiveNodes 685) = 12 := by decide
-    have hbase_bottom : NodeBase positiveRows positiveRoots (nodeAt positiveNodes 685) :=
-      nodeBase_of_check hnodes (by decide : 685 < positiveNodes.size)
-    have hbit_bottom : nodeBit positiveRows bits (nodeAt positiveNodes 685) = (bits blockBottomRow blockMidCol).bottom := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_bottom (r := 83) (c := 41) (d := .bottom) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨83, by decide⟩ ⟨41, by decide⟩).get .bottom = (bits blockBottomRow blockMidCol).get .bottom := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_bottom : evalCode (rootValue positiveRows bits positiveRoots) 12 = xp := by
-      rw [← hcode_bottom]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 685 < positiveNodes.size)]
-      rw [hbit_bottom, hxp]
-    have hcode_left : clauseNodeCode (nodeAt positiveNodes 632) = 10 := by decide
-    have hbase_left : NodeBase positiveRows positiveRoots (nodeAt positiveNodes 632) :=
-      nodeBase_of_check hnodes (by decide : 632 < positiveNodes.size)
-    have hbit_left : nodeBit positiveRows bits (nodeAt positiveNodes 632) = (bits blockMidRow blockLeftCol).left := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_left (r := 41) (c := 0) (d := .left) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨41, by decide⟩ ⟨0, by decide⟩).get .left = (bits blockMidRow blockLeftCol).get .left := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_left : evalCode (rootValue positiveRows bits positiveRoots) 10 = s := by
-      rw [← hcode_left]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 632 < positiveNodes.size)]
-      rw [hbit_left, hsL]
-    rw [heval_top, heval_left, heval_bottom, heval_right] at hfin
-    exact hfin
-  · intro hrel
-    have hidx := positive_idx_allowed x s xp sp hrel
-    refine ⟨rowsBits positiveRows positiveRootMask
-      (boundaryMaskIndex x s xp sp), ?_, ?_, ?_, ?_, ?_⟩
-    · exact rowsGrid_satisfies positiveRows positiveRootMask _ (List.all_eq_true.mp positive_rowsMasksCheck _ hidx)
+set_option maxHeartbeats 1000000 in
+private def positiveCertificate : BlockCertificate where
+  kind := ScanKind.positive
+  rows := positiveRows
+  roots := positiveRoots
+  table := positiveNodes
+  entries := positiveClauses
+  rootMask := positiveRootMask
+  idxSet := [0, 5, 11, 15]
+  nodeTop := 0
+  nodeRight := 449
+  nodeBottom := 685
+  nodeLeft := 632
+  codeTop := 0
+  codeRight := 9
+  codeBottom := 12
+  codeLeft := 10
+  rowsSorted := positive_rowsSorted
+  nodesOk := positive_nodesCheck
+  clausesOk := positive_clausesCheck
+  masksOk := positive_rowsMasksCheck
+  idxAllowed := positive_idx_allowed
+  rootBoundary := positive_root_boundary
+  topFacts := by decide
+  rightFacts := by decide
+  bottomFacts := by decide
+  leftFacts := by decide
+  outerPorts := by decide
+  witnessRel := by
+    intro x s xp sp hrel
+    refine ⟨?_, ?_, ?_, ?_⟩
     all_goals
-      simp only [rowsBits, positive_spec_top, positive_spec_right, positive_spec_bottom, positive_spec_left, blockTopRow, blockMidRow, blockBottomRow, blockLeftCol, blockMidCol, blockRightCol]
+      simp only [rowsBits, 
+        blockTopRow, blockMidRow, blockBottomRow, blockLeftCol,
+        blockMidCol, blockRightCol]
       cases x <;> cases s <;> cases xp <;> cases sp <;> simp_all [ScanKind.Rel] <;> decide
 
 private def negativeRows : List ScanRow := [
@@ -2871,86 +2786,41 @@ private theorem negative_root_boundary :
           (evalCode (extendFin negativeRoots.length f) 9) := by
   decide
 
-private theorem negative_outer_ports_only : BlockOuterPortsOnly negativeGrid := by
-  decide
-
-private theorem negative_boundary_iff (x s xp sp : Bool) :
-    BlockBoundarySatisfiable negativeGrid x s xp sp ↔ ScanKind.negative.Rel x s xp sp := by
-  constructor
-  · rintro ⟨bits, hs, hx, hsp, hxp, hsL⟩
-    have hsort := negative_rowsSorted
-    have hnodes := negative_nodesCheck
-    have hclauses := negative_clausesCheck
-    have hch : clausesHoldB (rootValue negativeRows bits negativeRoots) negativeClauses = true :=
-      clausesHoldB_true hsort hs hnodes hclauses
-    let f : Fin negativeRoots.length → Bool := fun i => rootValue negativeRows bits negativeRoots i.val
-    have hchFin : clausesHoldB (extendFin negativeRoots.length f) negativeClauses = true := by
-      dsimp only [f]
-      rw [extendFin_rootValue negativeRows bits negativeRoots]
-      exact hch
-    have hfin := negative_root_boundary f hchFin
-    rw [extendFin_rootValue negativeRows bits negativeRoots] at hfin
-    have hcode_top : clauseNodeCode (nodeAt negativeNodes 0) = 0 := by decide
-    have hbase_top : NodeBase negativeRows negativeRoots (nodeAt negativeNodes 0) :=
-      nodeBase_of_check hnodes (by decide : 0 < negativeNodes.size)
-    have hbit_top : nodeBit negativeRows bits (nodeAt negativeNodes 0) = (bits blockTopRow blockMidCol).top := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_top (r := 0) (c := 41) (d := .top) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨0, by decide⟩ ⟨41, by decide⟩).get .top = (bits blockTopRow blockMidCol).get .top := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_top : evalCode (rootValue negativeRows bits negativeRoots) 0 = x := by
-      rw [← hcode_top]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 0 < negativeNodes.size)]
-      rw [hbit_top, hx]
-    have hcode_right : clauseNodeCode (nodeAt negativeNodes 437) = 9 := by decide
-    have hbase_right : NodeBase negativeRows negativeRoots (nodeAt negativeNodes 437) :=
-      nodeBase_of_check hnodes (by decide : 437 < negativeNodes.size)
-    have hbit_right : nodeBit negativeRows bits (nodeAt negativeNodes 437) = (bits blockMidRow blockRightCol).right := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_right (r := 41) (c := 83) (d := .right) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨41, by decide⟩ ⟨83, by decide⟩).get .right = (bits blockMidRow blockRightCol).get .right := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_right : evalCode (rootValue negativeRows bits negativeRoots) 9 = sp := by
-      rw [← hcode_right]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 437 < negativeNodes.size)]
-      rw [hbit_right, hsp]
-    have hcode_bottom : clauseNodeCode (nodeAt negativeNodes 671) = 13 := by decide
-    have hbase_bottom : NodeBase negativeRows negativeRoots (nodeAt negativeNodes 671) :=
-      nodeBase_of_check hnodes (by decide : 671 < negativeNodes.size)
-    have hbit_bottom : nodeBit negativeRows bits (nodeAt negativeNodes 671) = (bits blockBottomRow blockMidCol).bottom := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_bottom (r := 83) (c := 41) (d := .bottom) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨83, by decide⟩ ⟨41, by decide⟩).get .bottom = (bits blockBottomRow blockMidCol).get .bottom := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_bottom : evalCode (rootValue negativeRows bits negativeRoots) 13 = xp := by
-      rw [← hcode_bottom]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 671 < negativeNodes.size)]
-      rw [hbit_bottom, hxp]
-    have hcode_left : clauseNodeCode (nodeAt negativeNodes 588) = 10 := by decide
-    have hbase_left : NodeBase negativeRows negativeRoots (nodeAt negativeNodes 588) :=
-      nodeBase_of_check hnodes (by decide : 588 < negativeNodes.size)
-    have hbit_left : nodeBit negativeRows bits (nodeAt negativeNodes 588) = (bits blockMidRow blockLeftCol).left := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_left (r := 41) (c := 0) (d := .left) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨41, by decide⟩ ⟨0, by decide⟩).get .left = (bits blockMidRow blockLeftCol).get .left := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_left : evalCode (rootValue negativeRows bits negativeRoots) 10 = s := by
-      rw [← hcode_left]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 588 < negativeNodes.size)]
-      rw [hbit_left, hsL]
-    rw [heval_top, heval_left, heval_bottom, heval_right] at hfin
-    exact hfin
-  · intro hrel
-    have hidx := negative_idx_allowed x s xp sp hrel
-    refine ⟨rowsBits negativeRows negativeRootMask
-      (boundaryMaskIndex x s xp sp), ?_, ?_, ?_, ?_, ?_⟩
-    · exact rowsGrid_satisfies negativeRows negativeRootMask _ (List.all_eq_true.mp negative_rowsMasksCheck _ hidx)
+set_option maxHeartbeats 1000000 in
+private def negativeCertificate : BlockCertificate where
+  kind := ScanKind.negative
+  rows := negativeRows
+  roots := negativeRoots
+  table := negativeNodes
+  entries := negativeClauses
+  rootMask := negativeRootMask
+  idxSet := [1, 5, 10, 15]
+  nodeTop := 0
+  nodeRight := 437
+  nodeBottom := 671
+  nodeLeft := 588
+  codeTop := 0
+  codeRight := 9
+  codeBottom := 13
+  codeLeft := 10
+  rowsSorted := negative_rowsSorted
+  nodesOk := negative_nodesCheck
+  clausesOk := negative_clausesCheck
+  masksOk := negative_rowsMasksCheck
+  idxAllowed := negative_idx_allowed
+  rootBoundary := negative_root_boundary
+  topFacts := by decide
+  rightFacts := by decide
+  bottomFacts := by decide
+  leftFacts := by decide
+  outerPorts := by decide
+  witnessRel := by
+    intro x s xp sp hrel
+    refine ⟨?_, ?_, ?_, ?_⟩
     all_goals
-      simp only [rowsBits, negative_spec_top, negative_spec_right, negative_spec_bottom, negative_spec_left, blockTopRow, blockMidRow, blockBottomRow, blockLeftCol, blockMidCol, blockRightCol]
+      simp only [rowsBits, 
+        blockTopRow, blockMidRow, blockBottomRow, blockLeftCol,
+        blockMidCol, blockRightCol]
       cases x <;> cases s <;> cases xp <;> cases sp <;> simp_all [ScanKind.Rel] <;> decide
 
 private def anchorFalseRows : List ScanRow := [
@@ -3764,88 +3634,41 @@ private theorem anchorFalse_root_boundary :
           (evalCode (extendFin anchorFalseRoots.length f) 2) := by
   decide
 
-private theorem anchorFalse_outer_ports_only : BlockOuterPortsOnly anchorFalseGrid := by
-  decide
-
-private theorem anchorFalse_boundary_iff (x s xp sp : Bool) :
-    BlockBoundarySatisfiable anchorFalseGrid x s xp sp ↔ ScanKind.anchorFalse.Rel x s xp sp := by
-  constructor
-  · rintro ⟨bits, hs, hx, hsp, hxp, hsL⟩
-    have hsort := anchorFalse_rowsSorted
-    have hnodes := anchorFalse_nodesCheck
-    have hclauses := anchorFalse_clausesCheck
-    have hch : clausesHoldB (rootValue anchorFalseRows bits anchorFalseRoots) anchorFalseClauses = true :=
-      clausesHoldB_true hsort hs hnodes hclauses
-    let f : Fin anchorFalseRoots.length → Bool := fun i => rootValue anchorFalseRows bits anchorFalseRoots i.val
-    have hchFin : clausesHoldB (extendFin anchorFalseRoots.length f) anchorFalseClauses = true := by
-      dsimp only [f]
-      rw [extendFin_rootValue anchorFalseRows bits anchorFalseRoots]
-      exact hch
-    have hfin := anchorFalse_root_boundary f hchFin
-    rw [extendFin_rootValue anchorFalseRows bits anchorFalseRoots] at hfin
-    have hcode_top : clauseNodeCode (nodeAt anchorFalseNodes 0) = 0 := by decide
-    have hbase_top : NodeBase anchorFalseRows anchorFalseRoots (nodeAt anchorFalseNodes 0) :=
-      nodeBase_of_check hnodes (by decide : 0 < anchorFalseNodes.size)
-    have hbit_top : nodeBit anchorFalseRows bits (nodeAt anchorFalseNodes 0) = (bits blockTopRow blockMidCol).top := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_top (r := 0) (c := 41) (d := .top) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨0, by decide⟩ ⟨41, by decide⟩).get .top = (bits blockTopRow blockMidCol).get .top := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_top : evalCode (rootValue anchorFalseRows bits anchorFalseRoots) 0 = x := by
-      rw [← hcode_top]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 0 < anchorFalseNodes.size)]
-      rw [hbit_top, hx]
-    have hcode_right : clauseNodeCode (nodeAt anchorFalseNodes 510) = 2 := by decide
-    have hbase_right : NodeBase anchorFalseRows anchorFalseRoots (nodeAt anchorFalseNodes 510) :=
-      nodeBase_of_check hnodes (by decide : 510 < anchorFalseNodes.size)
-    have hbit_right : nodeBit anchorFalseRows bits (nodeAt anchorFalseNodes 510) = (bits blockMidRow blockRightCol).right := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_right (r := 41) (c := 83) (d := .right) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨41, by decide⟩ ⟨83, by decide⟩).get .right = (bits blockMidRow blockRightCol).get .right := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_right : evalCode (rootValue anchorFalseRows bits anchorFalseRoots) 2 = sp := by
-      rw [← hcode_right]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 510 < anchorFalseNodes.size)]
-      rw [hbit_right, hsp]
-    have hcode_bottom : clauseNodeCode (nodeAt anchorFalseNodes 645) = 4 := by decide
-    have hbase_bottom : NodeBase anchorFalseRows anchorFalseRoots (nodeAt anchorFalseNodes 645) :=
-      nodeBase_of_check hnodes (by decide : 645 < anchorFalseNodes.size)
-    have hbit_bottom : nodeBit anchorFalseRows bits (nodeAt anchorFalseNodes 645) = (bits blockBottomRow blockMidCol).bottom := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_bottom (r := 83) (c := 41) (d := .bottom) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨83, by decide⟩ ⟨41, by decide⟩).get .bottom = (bits blockBottomRow blockMidCol).get .bottom := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_bottom : evalCode (rootValue anchorFalseRows bits anchorFalseRoots) 4 = xp := by
-      rw [← hcode_bottom]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 645 < anchorFalseNodes.size)]
-      rw [hbit_bottom, hxp]
-    have hcode_left : clauseNodeCode (nodeAt anchorFalseNodes 495) = 2 := by decide
-    have hbase_left : NodeBase anchorFalseRows anchorFalseRoots (nodeAt anchorFalseNodes 495) :=
-      nodeBase_of_check hnodes (by decide : 495 < anchorFalseNodes.size)
-    have hbit_left : nodeBit anchorFalseRows bits (nodeAt anchorFalseNodes 495) = (bits blockMidRow blockLeftCol).left := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_left (r := 41) (c := 0) (d := .left) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨41, by decide⟩ ⟨0, by decide⟩).get .left = (bits blockMidRow blockLeftCol).get .left := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_left : evalCode (rootValue anchorFalseRows bits anchorFalseRoots) 2 = s := by
-      rw [← hcode_left]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 495 < anchorFalseNodes.size)]
-      rw [hbit_left, hsL]
-    have hsp_s : sp = s := by rw [← heval_right, ← heval_left]
-    rw [heval_top, heval_left, heval_bottom] at hfin
-    rw [hsp_s]
-    exact hfin
-  · intro hrel
-    have hidx := anchorFalse_idx_allowed x s xp sp hrel
-    refine ⟨rowsBits anchorFalseRows anchorFalseRootMask
-      (boundaryMaskIndex x s xp sp), ?_, ?_, ?_, ?_, ?_⟩
-    · exact rowsGrid_satisfies anchorFalseRows anchorFalseRootMask _ (List.all_eq_true.mp anchorFalse_rowsMasksCheck _ hidx)
+set_option maxHeartbeats 1000000 in
+private def anchorFalseCertificate : BlockCertificate where
+  kind := ScanKind.anchorFalse
+  rows := anchorFalseRows
+  roots := anchorFalseRoots
+  table := anchorFalseNodes
+  entries := anchorFalseClauses
+  rootMask := anchorFalseRootMask
+  idxSet := [0, 2, 8, 10]
+  nodeTop := 0
+  nodeRight := 510
+  nodeBottom := 645
+  nodeLeft := 495
+  codeTop := 0
+  codeRight := 2
+  codeBottom := 4
+  codeLeft := 2
+  rowsSorted := anchorFalse_rowsSorted
+  nodesOk := anchorFalse_nodesCheck
+  clausesOk := anchorFalse_clausesCheck
+  masksOk := anchorFalse_rowsMasksCheck
+  idxAllowed := anchorFalse_idx_allowed
+  rootBoundary := anchorFalse_root_boundary
+  topFacts := by decide
+  rightFacts := by decide
+  bottomFacts := by decide
+  leftFacts := by decide
+  outerPorts := by decide
+  witnessRel := by
+    intro x s xp sp hrel
+    refine ⟨?_, ?_, ?_, ?_⟩
     all_goals
-      simp only [rowsBits, anchorFalse_spec_top, anchorFalse_spec_right, anchorFalse_spec_bottom, anchorFalse_spec_left, blockTopRow, blockMidRow, blockBottomRow, blockLeftCol, blockMidCol, blockRightCol]
+      simp only [rowsBits, 
+        blockTopRow, blockMidRow, blockBottomRow, blockLeftCol,
+        blockMidCol, blockRightCol]
       cases x <;> cases s <;> cases xp <;> cases sp <;> simp_all [ScanKind.Rel] <;> decide
 
 private def anchorTrueRows : List ScanRow := [
@@ -4655,119 +4478,72 @@ private theorem anchorTrue_root_boundary :
           (evalCode (extendFin anchorTrueRoots.length f) 2) := by
   decide
 
-private theorem anchorTrue_outer_ports_only : BlockOuterPortsOnly anchorTrueGrid := by
-  decide
-
-private theorem anchorTrue_boundary_iff (x s xp sp : Bool) :
-    BlockBoundarySatisfiable anchorTrueGrid x s xp sp ↔ ScanKind.anchorTrue.Rel x s xp sp := by
-  constructor
-  · rintro ⟨bits, hs, hx, hsp, hxp, hsL⟩
-    have hsort := anchorTrue_rowsSorted
-    have hnodes := anchorTrue_nodesCheck
-    have hclauses := anchorTrue_clausesCheck
-    have hch : clausesHoldB (rootValue anchorTrueRows bits anchorTrueRoots) anchorTrueClauses = true :=
-      clausesHoldB_true hsort hs hnodes hclauses
-    let f : Fin anchorTrueRoots.length → Bool := fun i => rootValue anchorTrueRows bits anchorTrueRoots i.val
-    have hchFin : clausesHoldB (extendFin anchorTrueRoots.length f) anchorTrueClauses = true := by
-      dsimp only [f]
-      rw [extendFin_rootValue anchorTrueRows bits anchorTrueRoots]
-      exact hch
-    have hfin := anchorTrue_root_boundary f hchFin
-    rw [extendFin_rootValue anchorTrueRows bits anchorTrueRoots] at hfin
-    have hcode_top : clauseNodeCode (nodeAt anchorTrueNodes 0) = 0 := by decide
-    have hbase_top : NodeBase anchorTrueRows anchorTrueRoots (nodeAt anchorTrueNodes 0) :=
-      nodeBase_of_check hnodes (by decide : 0 < anchorTrueNodes.size)
-    have hbit_top : nodeBit anchorTrueRows bits (nodeAt anchorTrueNodes 0) = (bits blockTopRow blockMidCol).top := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_top (r := 0) (c := 41) (d := .top) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨0, by decide⟩ ⟨41, by decide⟩).get .top = (bits blockTopRow blockMidCol).get .top := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_top : evalCode (rootValue anchorTrueRows bits anchorTrueRoots) 0 = x := by
-      rw [← hcode_top]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 0 < anchorTrueNodes.size)]
-      rw [hbit_top, hx]
-    have hcode_right : clauseNodeCode (nodeAt anchorTrueNodes 506) = 2 := by decide
-    have hbase_right : NodeBase anchorTrueRows anchorTrueRoots (nodeAt anchorTrueNodes 506) :=
-      nodeBase_of_check hnodes (by decide : 506 < anchorTrueNodes.size)
-    have hbit_right : nodeBit anchorTrueRows bits (nodeAt anchorTrueNodes 506) = (bits blockMidRow blockRightCol).right := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_right (r := 41) (c := 83) (d := .right) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨41, by decide⟩ ⟨83, by decide⟩).get .right = (bits blockMidRow blockRightCol).get .right := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_right : evalCode (rootValue anchorTrueRows bits anchorTrueRoots) 2 = sp := by
-      rw [← hcode_right]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 506 < anchorTrueNodes.size)]
-      rw [hbit_right, hsp]
-    have hcode_bottom : clauseNodeCode (nodeAt anchorTrueNodes 641) = 4 := by decide
-    have hbase_bottom : NodeBase anchorTrueRows anchorTrueRoots (nodeAt anchorTrueNodes 641) :=
-      nodeBase_of_check hnodes (by decide : 641 < anchorTrueNodes.size)
-    have hbit_bottom : nodeBit anchorTrueRows bits (nodeAt anchorTrueNodes 641) = (bits blockBottomRow blockMidCol).bottom := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_bottom (r := 83) (c := 41) (d := .bottom) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨83, by decide⟩ ⟨41, by decide⟩).get .bottom = (bits blockBottomRow blockMidCol).get .bottom := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_bottom : evalCode (rootValue anchorTrueRows bits anchorTrueRoots) 4 = xp := by
-      rw [← hcode_bottom]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 641 < anchorTrueNodes.size)]
-      rw [hbit_bottom, hxp]
-    have hcode_left : clauseNodeCode (nodeAt anchorTrueNodes 491) = 2 := by decide
-    have hbase_left : NodeBase anchorTrueRows anchorTrueRoots (nodeAt anchorTrueNodes 491) :=
-      nodeBase_of_check hnodes (by decide : 491 < anchorTrueNodes.size)
-    have hbit_left : nodeBit anchorTrueRows bits (nodeAt anchorTrueNodes 491) = (bits blockMidRow blockLeftCol).left := by
-      have htmp := nodeBit_eq_bitsAt (bits := bits) hbase_left (r := 41) (c := 0) (d := .left) (by decide) (by decide) (by decide) (by decide) (by decide)
-      have hbEq : (bits ⟨41, by decide⟩ ⟨0, by decide⟩).get .left = (bits blockMidRow blockLeftCol).get .left := by
-        congr 1
-      rw [hbEq] at htmp
-      simpa [Ports.get] using htmp
-    have heval_left : evalCode (rootValue anchorTrueRows bits anchorTrueRoots) 2 = s := by
-      rw [← hcode_left]
-      rw [← nodeBit_eq_evalCode (bits := bits) hsort hs hnodes (by decide : 491 < anchorTrueNodes.size)]
-      rw [hbit_left, hsL]
-    have hsp_s : sp = s := by rw [← heval_right, ← heval_left]
-    rw [heval_top, heval_left, heval_bottom] at hfin
-    rw [hsp_s]
-    exact hfin
-  · intro hrel
-    have hidx := anchorTrue_idx_allowed x s xp sp hrel
-    refine ⟨rowsBits anchorTrueRows anchorTrueRootMask
-      (boundaryMaskIndex x s xp sp), ?_, ?_, ?_, ?_, ?_⟩
-    · exact rowsGrid_satisfies anchorTrueRows anchorTrueRootMask _ (List.all_eq_true.mp anchorTrue_rowsMasksCheck _ hidx)
+set_option maxHeartbeats 1000000 in
+private def anchorTrueCertificate : BlockCertificate where
+  kind := ScanKind.anchorTrue
+  rows := anchorTrueRows
+  roots := anchorTrueRoots
+  table := anchorTrueNodes
+  entries := anchorTrueClauses
+  rootMask := anchorTrueRootMask
+  idxSet := [5, 7, 13, 15]
+  nodeTop := 0
+  nodeRight := 506
+  nodeBottom := 641
+  nodeLeft := 491
+  codeTop := 0
+  codeRight := 2
+  codeBottom := 4
+  codeLeft := 2
+  rowsSorted := anchorTrue_rowsSorted
+  nodesOk := anchorTrue_nodesCheck
+  clausesOk := anchorTrue_clausesCheck
+  masksOk := anchorTrue_rowsMasksCheck
+  idxAllowed := anchorTrue_idx_allowed
+  rootBoundary := anchorTrue_root_boundary
+  topFacts := by decide
+  rightFacts := by decide
+  bottomFacts := by decide
+  leftFacts := by decide
+  outerPorts := by decide
+  witnessRel := by
+    intro x s xp sp hrel
+    refine ⟨?_, ?_, ?_, ?_⟩
     all_goals
-      simp only [rowsBits, anchorTrue_spec_top, anchorTrue_spec_right, anchorTrue_spec_bottom, anchorTrue_spec_left, blockTopRow, blockMidRow, blockBottomRow, blockLeftCol, blockMidCol, blockRightCol]
+      simp only [rowsBits, 
+        blockTopRow, blockMidRow, blockBottomRow, blockLeftCol,
+        blockMidCol, blockRightCol]
       cases x <;> cases s <;> cases xp <;> cases sp <;> simp_all [ScanKind.Rel] <;> decide
 
 def noneScanBlock : ScanBlock where
   kind := .none
   grid := noneGrid
-  outer_ports_only := none_outer_ports_only
-  boundary_iff := none_boundary_iff
+  outer_ports_only := noneCertificate.outer_ports_only
+  boundary_iff := noneCertificate.boundary_iff
 
 def positiveScanBlock : ScanBlock where
   kind := .positive
   grid := positiveGrid
-  outer_ports_only := positive_outer_ports_only
-  boundary_iff := positive_boundary_iff
+  outer_ports_only := positiveCertificate.outer_ports_only
+  boundary_iff := positiveCertificate.boundary_iff
 
 def negativeScanBlock : ScanBlock where
   kind := .negative
   grid := negativeGrid
-  outer_ports_only := negative_outer_ports_only
-  boundary_iff := negative_boundary_iff
+  outer_ports_only := negativeCertificate.outer_ports_only
+  boundary_iff := negativeCertificate.boundary_iff
 
 def anchorFalseScanBlock : ScanBlock where
   kind := .anchorFalse
   grid := anchorFalseGrid
-  outer_ports_only := anchorFalse_outer_ports_only
-  boundary_iff := anchorFalse_boundary_iff
+  outer_ports_only := anchorFalseCertificate.outer_ports_only
+  boundary_iff := anchorFalseCertificate.boundary_iff
 
 def anchorTrueScanBlock : ScanBlock where
   kind := .anchorTrue
   grid := anchorTrueGrid
-  outer_ports_only := anchorTrue_outer_ports_only
-  boundary_iff := anchorTrue_boundary_iff
+  outer_ports_only := anchorTrueCertificate.outer_ports_only
+  boundary_iff := anchorTrueCertificate.boundary_iff
 
 def concreteScanBlockFamily : ScanBlockFamily where
   block

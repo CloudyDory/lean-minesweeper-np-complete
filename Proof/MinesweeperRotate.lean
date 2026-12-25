@@ -163,7 +163,7 @@ lemma clue_interior_of_cluesInterior {b : Board}
   simp only [hclue, decide_eq_true_eq] at hall
   exact hall
 
-theorem cluesInterior_rotateCW {b : Board} (hb : b.cells.length = 49)
+theorem cluesInterior_rotateCW {b : Board} (_hb : b.cells.length = 49)
     (h : CluesInterior b) : CluesInterior (rotateCW b) := by
   unfold CluesInterior cluesInteriorBool at h ⊢
   rw [List.all_eq_true] at h ⊢
@@ -265,7 +265,7 @@ theorem rotateCW_assignmentConsistent_iff (b : Board) (mines : List Bool)
           rw [hcols]
           exact hcount
   · intro h
-    refine ⟨by simpa [hm, hrotlen], ?_⟩
+    refine ⟨by simp [hrotlen], ?_⟩
     intro idx hidxrot
     have hidx49 : idx < 49 := by omega
     let idx' := (6 - idx % 7) * 7 + idx / 7
@@ -437,7 +437,7 @@ theorem rotateCW4_eq (b : Board) (hrows : b.rows = 7) (hcols : b.cols = 7)
   · simp [rotateCW, hrows]
   · simp [rotateCW, hcols]
   · apply List.ext_getElem
-    · simpa [hlen, hb]
+    · simp [hlen, hb]
     · intro i h1 h2
       rw [List.getElem_eq_getD (h := h1) Cell.covered,
         List.getElem_eq_getD (h := h2) Cell.covered]

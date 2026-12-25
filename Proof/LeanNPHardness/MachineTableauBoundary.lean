@@ -253,7 +253,7 @@ noncomputable def certIndex? (g : ℕ) : Option ℕ :=
 theorem certIndex?_certGroup (i : ℕ) (hi : i < I.certBound) :
     I.certIndex? (I.certGroup i) = some i := by
   have hci := I.certGroup_eq i
-  rw [certIndex?, if_pos ⟨by omega, by omega⟩]
+  rw [certIndex?, ite_eq_left ⟨by omega, by omega⟩]
   congr 1
   omega
 

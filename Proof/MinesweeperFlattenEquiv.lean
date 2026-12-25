@@ -131,10 +131,10 @@ theorem flatten_block_rel {family : ScanBlockFamily} {rows cols : Nat}
   have hblockrel := hs.mp
     ⟨fun lr lc => bits (macroRowCell br lr) (macroColCell bc lc),
       hlocal,
-      by simp [flattenBoundaryPorts, BlockBoundaryBits, blockTopRow, blockMidCol],
-      by simp [flattenBoundaryPorts, BlockBoundaryBits, blockMidRow, blockRightCol],
-      by simp [flattenBoundaryPorts, BlockBoundaryBits, blockBottomRow, blockMidCol],
-      by simp [flattenBoundaryPorts, BlockBoundaryBits, blockMidRow, blockLeftCol]⟩
+      by simp [flattenBoundaryPorts, blockTopRow, blockMidCol],
+      by simp [flattenBoundaryPorts, blockMidRow, blockRightCol],
+      by simp [flattenBoundaryPorts, blockBottomRow, blockMidCol],
+      by simp [flattenBoundaryPorts, blockMidRow, blockLeftCol]⟩
   have hkind := family.kind_eq (kindAt br bc)
   simpa [hkind] using hblockrel
 
@@ -224,7 +224,7 @@ theorem formulaScanKinds_anchorFalse (formula : Formula ℕ)
     formulaScanKinds formula (macroClauseRow formula i) ⟨0, by
       unfold scanMacroCols
       omega⟩ = .anchorFalse := by
-  simp [formulaScanKinds, macroClauseRow, scanMacroRows, scanMacroCols]
+  simp [formulaScanKinds, macroClauseRow, scanMacroRows]
 
 theorem formulaScanKinds_scan (formula : Formula ℕ)
     (i : Fin formula.length)
@@ -239,7 +239,7 @@ theorem formulaScanKinds_scan (formula : Formula ℕ)
     simp only [macroVarCol_val]
     omega
   simp [formulaScanKinds, macroClauseRow, macroVarCol, scanMacroRows,
-    scanMacroCols, hjlast, hdiv]
+    scanMacroCols, hjlast]
 
 theorem formulaScanKinds_last (formula : Formula ℕ) (i : Fin formula.length) :
     formulaScanKinds formula (macroClauseRow formula i) (macroLastCol formula) =
@@ -247,7 +247,7 @@ theorem formulaScanKinds_last (formula : Formula ℕ) (i : Fin formula.length) :
       else .anchorTrue := by
   have hlast : (macroLastCol formula).val = scanMacroCols formula - 1 := rfl
   simp [formulaScanKinds, macroClauseRow, macroLastCol, scanMacroRows,
-    scanMacroCols, hlast]
+    scanMacroCols]
 
 theorem formulaScanKinds_odd_row (formula : Formula ℕ)
     {i : Fin (scanMacroRows formula)} (hi : i.val % 2 ≠ 0)
@@ -347,7 +347,7 @@ theorem columnEval_eq_of_pos_no_neg {clause : Clause ℕ} {j : Nat}
         have hfalse := hnegAll (Literal.negative v) hmem
         by_cases hv : v = j
         · subst v
-          simp [hasNegativeAt, literalVar, Literal.var] at hfalse
+          simp [literalVar, Literal.var] at hfalse
         · simp_all [literalVar, Literal.var, Literal.eval]
   · rw [List.any_eq_true]
     obtain ⟨literal, hmem, hflag⟩ := hposAny
@@ -385,7 +385,7 @@ theorem columnEval_eq_of_neg_no_pos {clause : Clause ℕ} {j : Nat}
         have hfalse := hposAll (Literal.positive v) hmem
         by_cases hv : v = j
         · subst v
-          simp [hasPositiveAt, literalVar, Literal.var] at hfalse
+          simp [literalVar, Literal.var] at hfalse
         · simp_all [literalVar, Literal.var, Literal.eval]
     | negative v =>
         by_cases hv : v = j
@@ -407,13 +407,13 @@ theorem columnEval_eq_false_of_no_polarity {clause : Clause ℕ} {j : Nat}
       have hfalse := hposAll (Literal.positive v) hmem
       by_cases hv : v = j
       · subst v
-        simp [hasPositiveAt, literalVar, Literal.var] at hfalse
+        simp [literalVar, Literal.var] at hfalse
       · simp_all [literalVar, Literal.var, Literal.eval]
   | negative v =>
       have hfalse := hnegAll (Literal.negative v) hmem
       by_cases hv : v = j
       · subst v
-        simp [hasNegativeAt, literalVar, Literal.var] at hfalse
+        simp [literalVar, Literal.var] at hfalse
       · simp_all [literalVar, Literal.var, Literal.eval]
 
 theorem hasNegativeAt_false_of_not_mixed {clause : Clause ℕ} {j : Nat}
@@ -536,7 +536,7 @@ theorem flatten_var_top_eq_zero {family : ScanBlockFamily}
     induction n with
     | zero =>
         intro hn
-        rw [dif_pos hn]
+        rw [dite_eq_left hn]
     | succ n ih =>
         intro hn
         have hn0 : n < formula.length := by omega
@@ -690,7 +690,7 @@ theorem scanWitnessOfFlattened_holds {family : ScanBlockFamily}
       have hleft := flatten_left_scan_eq_state formula hsat i j
       have hrel := flatten_block_rel (formulaScanKinds formula) hsat
         (macroClauseRow formula i) (macroVarCol formula j)
-      rw [formulaScanKinds_scan, if_neg hmixed] at hrel
+      rw [formulaScanKinds_scan, ite_eq_right hmixed] at hrel
       unfold ScanWitness.UpdateHolds
       rw [scanWitnessOfFlattened_state_succ]
       by_cases hp : hasPositiveAt clause j.val = true
@@ -732,7 +732,7 @@ def witnessVarAt (formula : Formula ℕ) (w : ScanWitness formula) (k : Nat) : B
 
 def macroX (formula : Formula ℕ) (w : ScanWitness formula)
     (c : Fin (scanMacroCols formula)) : Bool :=
-  if h : c.val % 2 = 0 ∧ 2 ≤ c.val ∧
+  if _h : c.val % 2 = 0 ∧ 2 ≤ c.val ∧
       c.val ≤ 2 * (formulaUnarySize formula + 1) then
     witnessVarAt formula w (c.val / 2 - 1)
   else false
@@ -774,16 +774,14 @@ def macroPortsOfWitness (formula : Formula ℕ) (w : ScanWitness formula)
     (logicalPorts formula w i c).top = macroX formula w c := by
   unfold logicalPorts
   dsimp only
-  split_ifs <;> try rfl
-  all_goals (split_ifs <;> rfl)
+  split_ifs <;> rfl
 
 @[simp] theorem logicalPorts_bottom (formula : Formula ℕ) (w : ScanWitness formula)
     (i : Fin formula.length) (c : Fin (scanMacroCols formula)) :
     (logicalPorts formula w i c).bottom = macroX formula w c := by
   unfold logicalPorts
   dsimp only
-  split_ifs <;> try rfl
-  all_goals (split_ifs <;> rfl)
+  split_ifs <;> rfl
 
 theorem exactlyOne_bool_not (b : Bool) : ExactlyOne b (!b) := by
   cases b <;> simp [ExactlyOne]
@@ -800,10 +798,10 @@ theorem macroPortsOfWitness_vgap (formula : Formula ℕ) (w : ScanWitness formul
   by_cases hpar : r.val % 2 = 0
   · have hpar' : r'.val % 2 ≠ 0 := by omega
     simp only [macroPortsOfWitness, hpar, hpar', ↓reduceIte, logicalPorts_bottom,
-      logicalPorts_top]
+      ]
     exact exactlyOne_bool_not (macroX formula w c)
   · have hpar' : r'.val % 2 = 0 := by omega
-    simp only [macroPortsOfWitness, hpar, hpar', ↓reduceIte, logicalPorts_bottom,
+    simp only [macroPortsOfWitness, hpar, hpar', ↓reduceIte, 
       logicalPorts_top]
     exact exactlyOne_not_bool (macroX formula w c)
 
@@ -856,7 +854,7 @@ theorem macroPortsOfWitness_hgap (formula : Formula ℕ) (w : ScanWitness formul
         simp [logicalPorts, hc0]
       have hld : (logicalPorts formula w i d).left = true := by
         by_cases hm : hasMixedPolarity formula[i.val] = true
-        · simp [logicalPorts, hd0, hdlast, hdodd, hddiv, hm]
+        · simp [logicalPorts, hd0, hdlast, hdodd, hm]
         · have hstate0 : witnessStateAt formula w i 0 = false := by
             rw [witnessStateAt_eq (by omega)]
             exact hrow.1
@@ -881,7 +879,7 @@ theorem macroPortsOfWitness_hgap (formula : Formula ℕ) (w : ScanWitness formul
         · have hrc : (logicalPorts formula w i c).right = false := by
             simp [logicalPorts, hc0, hclast, hceven, hm]
           have hld : (logicalPorts formula w i d).left = true := by
-            simp [logicalPorts, hd0, hdlast, hdodd, hddiv, hm]
+            simp [logicalPorts, hd0, hdlast, hdodd, hm]
           simp only [macroPortsOfWitness, hr, ↓reduceIte]
           rw [hrc, hld]
           simp [ExactlyOne]
@@ -911,9 +909,9 @@ theorem macroPortsOfWitness_hgap (formula : Formula ℕ) (w : ScanWitness formul
             exact half_two_mul_add_one _
           by_cases hm : hasMixedPolarity formula[i.val] = true
           · have hrc : (logicalPorts formula w i c).right = true := by
-              simp [logicalPorts, hc0, hclast, hcodd, hcdiv, hm]
+              simp [logicalPorts, hc0, hclast, hcodd, hm]
             have hld : (logicalPorts formula w i d).left = false := by
-              simp [logicalPorts, scanMacroCols, hd0, hdlast, hm]
+              simp [logicalPorts, scanMacroCols, hdlast, hm]
             simp only [macroPortsOfWitness, hr, ↓reduceIte]
             rw [hrc, hld]
             simp [ExactlyOne]
@@ -928,11 +926,11 @@ theorem macroPortsOfWitness_hgap (formula : Formula ℕ) (w : ScanWitness formul
                   formulaUnarySize formula + 1 := by
                 rw [← hcval]
                 exact hcdiv
-              simp [logicalPorts, scanMacroCols, hc0, hcodd, hcval, hcdiv', hm, hfinal]
+              simp [logicalPorts, scanMacroCols, hcval, hcdiv', hm, hfinal]
             have hld : (logicalPorts formula w i d).left = true := by
               have hmFalse : hasMixedPolarity formula[i.val] = false := by
                 cases h : hasMixedPolarity formula[i.val] <;> simp_all
-              simp [logicalPorts, scanMacroCols, hd0, hdlast, hmFalse]
+              simp [logicalPorts, scanMacroCols, hdlast, hmFalse]
             simp only [macroPortsOfWitness, hr, ↓reduceIte]
             rw [hrc, hld]
             simp [ExactlyOne]
@@ -951,7 +949,7 @@ theorem macroPortsOfWitness_hgap (formula : Formula ℕ) (w : ScanWitness formul
           · have hrc : (logicalPorts formula w i c).right = true := by
               simp [logicalPorts, hc0, hclast, hcodd, hm]
             have hld : (logicalPorts formula w i d).left = false := by
-              simp [logicalPorts, scanMacroCols, hd0, hdlast, hdeven, hm]
+              simp [logicalPorts, scanMacroCols, hd0, hdeven, hm]
             simp only [macroPortsOfWitness, hr, ↓reduceIte]
             rw [hrc, hld]
             simp [ExactlyOne]
@@ -1047,7 +1045,7 @@ theorem macroPortsOfWitness_rel (formula : Formula ℕ) (w : ScanWitness formula
           have hsc : scanMacroCols formula - 1 ≠ 0 := by
             unfold scanMacroCols
             omega
-          simp [macroPortsOfWitness, macroClauseRow, logicalPorts, macroLastCol, hsc, hm, hpar]
+          simp [macroPortsOfWitness, macroClauseRow, logicalPorts, macroLastCol, hsc, hm]
         · simp only [hm, Bool.false_eq_true, ↓reduceIte, anchorTrue_rel_iff]
           have hsc : scanMacroCols formula - 1 ≠ 0 := by
             unfold scanMacroCols
@@ -1080,8 +1078,8 @@ theorem macroPortsOfWitness_rel (formula : Formula ℕ) (w : ScanWitness formula
               simp [macroVarCol, scanMacroCols]
               omega
             have heven : (macroVarCol formula j).val % 2 = 0 := by simp [macroVarCol]
-            simp [macroPortsOfWitness, logicalPorts, h0, hlast, heven, hm]
-          · rw [if_neg hm]
+            simp [macroPortsOfWitness, logicalPorts, hm]
+          · rw [ite_eq_right hm]
             have hmixFalse : hasMixedPolarity formula[i.val] = false := by
               cases h : hasMixedPolarity formula[i.val] <;> simp_all
             have hupdAll : ∀ j : Fin (formulaUnarySize formula + 1),
@@ -1104,12 +1102,12 @@ theorem macroPortsOfWitness_rel (formula : Formula ℕ) (w : ScanWitness formula
                 (macroVarCol formula j)).left =
                 w.state i ⟨j.val, by omega⟩ := by
               simp [macroPortsOfWitness, macroClauseRow, logicalPorts, hlastj,
-                hmixFalse, witnessStateAt, hdiveq, hjbound, hjbound1]
+                hmixFalse, witnessStateAt, hjbound, hjbound1]
             have hright : (macroPortsOfWitness formula w (macroClauseRow formula i)
                 (macroVarCol formula j)).right =
                 w.state i ⟨j.val + 1, by omega⟩ := by
               simp [macroPortsOfWitness, macroClauseRow, logicalPorts, hlastj,
-                hmixFalse, witnessStateAt, hdiveq, hjbound, hjbound1]
+                hmixFalse, witnessStateAt, hjbound, hjbound1]
             have hmacX : macroX formula w (macroVarCol formula j) = w.vars j := by
               unfold macroX
               have hcond : (macroVarCol formula j).val % 2 = 0 ∧
@@ -1118,7 +1116,7 @@ theorem macroPortsOfWitness_rel (formula : Formula ℕ) (w : ScanWitness formula
                     2 * (formulaUnarySize formula + 1) := by
                 simp [macroVarCol]
                 omega
-              rw [dif_pos hcond]
+              rw [dite_eq_left hcond]
               simp [witnessVarAt, macroVarCol]
             have htop : (macroPortsOfWitness formula w (macroClauseRow formula i)
                 (macroVarCol formula j)).top = w.assign j.val := by
@@ -1136,7 +1134,7 @@ theorem macroPortsOfWitness_rel (formula : Formula ℕ) (w : ScanWitness formula
           simp [macroPortsOfWitness, logicalPorts, hc0, hclast, hceven]
   · rw [formulaScanKinds_odd_row formula (by omega) c, none_rel_iff]
     simp only [macroPortsOfWitness]
-    rw [if_neg hr]
+    rw [ite_eq_right hr]
     constructor <;> rfl
 
 @[simp] theorem macroRowCell_blockRowOf {rows : ℕ}

@@ -54,7 +54,7 @@ private theorem peekLoop_run (k : WorkName) (pred : Option WorkSymbol → Bool)
       intro S c _ _ hstop v₀
       simp only [loopSteps, Function.iterate_one]
       change TM2.step (peekLoop k pred body).program ⟨some none, v₀, S 0⟩ = _
-      simp [TM2.step, peekLoop, TM2.stepAux, hstop, loopTest]
+      simp [TM2.step, peekLoop, TM2.stepAux, hstop]
   | succ m ih =>
       intro S c hbody hcont hstop v₀
       obtain ⟨v₁, hrun⟩ := hbody 0 (by omega)
@@ -64,7 +64,7 @@ private theorem peekLoop_run (k : WorkName) (pred : Option WorkSymbol → Bool)
       have test : TM2.step (peekLoop k pred body).program ⟨some none, v₀, S 0⟩ =
           some ⟨some (some body.entry), Sum.inr body.init, S 0⟩ := by
         have hp : pred (S 0 (.work k)).head? = true := hcont 0 (by omega)
-        simp [TM2.step, peekLoop, TM2.stepAux, hp, loopTest]
+        simp [TM2.step, peekLoop, TM2.stepAux, hp]
       rw [loopSteps, show c 0 + 1 + loopSteps (fun i => c (i + 1)) m =
         loopSteps (fun i => c (i + 1)) m + (c 0 + 1) by omega,
         Function.iterate_add_apply, Function.iterate_succ_apply]
@@ -170,6 +170,11 @@ theorem emptyBranch_exits_nonempty (k : WorkName)
 /-- Number of fine rows/columns occupied by one `84 × 84` scan block in the
 spaced renderer. -/
 def blockFineExtent : ℕ := 671
+
+/-- The renderer's fine-block extent equals the geometry package's derived
+`fineBlockExtent = 8 * scanBlockStride - 1`. -/
+theorem blockFineExtent_eq_fineBlockExtent : blockFineExtent = fineBlockExtent := by
+  decide
 
 /-- A gap clue in a macro-block boundary depends only on its coordinate along
 the boundary.  All certified scan blocks have the same active outer frame at
@@ -280,7 +285,7 @@ def markStep : RRoutine :=
 
 theorem markStep_exits (bit : WorkSymbol) (bitsRest : List WorkSymbol)
     (S : RStacks)
-    (hformula : S (.work .formula) = WorkSymbol.mark :: (S (.work .formula)).tail)
+    (_hformula : S (.work .formula) = WorkSymbol.mark :: (S (.work .formula)).tail)
     (hbits : S (.work .bits) = bit :: bitsRest) :
     markStep.Exits S 2
       (Function.update
@@ -318,7 +323,7 @@ def updatedBit (positive : Bool) : WorkSymbol → WorkSymbol
   | .bit pos neg => .bit (pos || positive) (neg || !positive)
   | _ => .bit false false
 
-private def consumeLiteralStacks (positive : Bool) (S : RStacks)
+private def consumeLiteralStacks (_positive : Bool) (S : RStacks)
     (pre bitsRest : List WorkSymbol) (p n : Bool) (restFormula : List WorkSymbol)
     (i : ℕ) : RStacks :=
   fun q =>
@@ -448,7 +453,7 @@ theorem consumeLiteral_exits (positive : Bool) (pre bitsRest : List WorkSymbol)
         (Function.update S1 (.work .bitTemp) [])
         (.work .bits) (pre ++ updatedBit positive (.bit p n) :: bitsRest)) := by
     have hsrc : S1 (.work .bitTemp) = pre.reverse := by
-      simp [S1, hSv_temp, Function.update_of_ne hne.symm]
+      simp [S1, hSv_temp]
     rw [hsrc] at hmove
     have hlen : (pre.reverse).length = pre.length := by simp
     rw [hlen] at hmove
@@ -787,7 +792,7 @@ private theorem encodeClause_drop_eq_lit (clause : Clause ℕ) {i : Nat}
           (encodeClause (clause.drop (i + 1))).map symToWork) := by
   rw [List.drop_eq_getElem_cons hi]
   cases hlit : clause[i] <;>
-    simp [encodeClause, encodeLiteral, List.flatMap_cons, symToWork, hlit]
+    simp [encodeClause, encodeLiteral, List.flatMap_cons, symToWork]
 
 theorem parseClause_exits (clause : Clause ℕ) (bits restFormula : List WorkSymbol)
     (S : RStacks)
@@ -949,7 +954,7 @@ theorem parseClause_exits (clause : Clause ℕ) (bits restFormula : List WorkSym
       (((encodeClause (clause.drop i)).map symToWork ++ restFormula).head?) = true
     rw [List.drop_eq_getElem_cons hi]
     cases hlit : clause[i]'hi <;>
-      simp [Sseq, parseClauseStacks, encodeClause,
+      simp [encodeClause,
         encodeLiteral, List.flatMap_cons, symToWork, isBeforeClauseEnd]
   have hstop : isBeforeClauseEnd (Sseq clause.length (.work .formula)).head? = false := by
     simp [Sseq, parseClauseStacks, isBeforeClauseEnd, encodeClause, symToWork]
@@ -976,7 +981,7 @@ theorem parseClause_exits (clause : Clause ℕ) (bits restFormula : List WorkSym
     | input => simp [Sseq, parseClauseStacks]
     | output => simp [Sseq, parseClauseStacks]
     | work w =>
-        cases w <;> simp [Sseq, parseClauseStacks, Function.update_of_ne, parseBitsPrefix_zero]
+        cases w <;> simp [Sseq, parseClauseStacks, Function.update_of_ne]
   rw [hfinal] at hloop
   simpa [parseClause] using hloop
 
@@ -1047,12 +1052,12 @@ theorem updateBitsAt_bitsOfClause (width : Nat) (clause : Clause ℕ)
   have hold {j : Nat} (hj : j < width) :
       (bitsOfClause width clause)[j]? =
         some (.bit (hasPositiveAt clause j) (hasNegativeAt clause j)) := by
-    simp [bitsOfClause, List.getElem?_ofFn, hj]
+    simp [bitsOfClause, hj]
   have hnew {j : Nat} (hj : j < width) :
       (bitsOfClause width (literal :: clause))[j]? =
         some (.bit (hasPositiveAt (literal :: clause) j)
           (hasNegativeAt (literal :: clause) j)) := by
-    simp [bitsOfClause, List.getElem?_ofFn, hj]
+    simp [bitsOfClause, hj]
   have hbitOld : (bitsOfClause width clause)[literalVar literal]'hvlen =
       .bit (hasPositiveAt clause (literalVar literal))
         (hasNegativeAt clause (literalVar literal)) := by
@@ -1063,12 +1068,12 @@ theorem updateBitsAt_bitsOfClause (width : Nat) (clause : Clause ℕ)
   · rw [updateBitsAt_eq_split _ _ _ hvlen]
     rw [List.getElem?_append]
     by_cases hlt : i < literalVar literal
-    · rw [if_pos (by simpa [htakeLen] using hlt)]
-      rw [List.getElem?_take, if_pos hlt]
+    · rw [ite_eq_left (by simpa [htakeLen] using hlt)]
+      rw [List.getElem?_take, ite_eq_left hlt]
       rw [hold hiv, hnew hiv]
-      simp [hasPositiveAt_cons, hasNegativeAt_cons, literalPositive, Bool.or_comm,
+      simp [hasPositiveAt_cons, hasNegativeAt_cons, literalPositive, 
         decide_eq_false (by omega : literalVar literal ≠ i)]
-    · rw [if_neg (by simpa [htakeLen] using hlt)]
+    · rw [ite_eq_right (by simpa [htakeLen] using hlt)]
       simp only [htakeLen]
       by_cases heq : i = literalVar literal
       · subst i
@@ -1082,7 +1087,7 @@ theorem updateBitsAt_bitsOfClause (width : Nat) (clause : Clause ℕ)
         rw [hidx, List.getElem?_cons_succ, List.getElem?_drop]
         have hsum : literalVar literal + 1 + (i - (literalVar literal + 1)) = i := by omega
         rw [hsum, hold hiv, hnew hiv]
-        simp [hasPositiveAt_cons, hasNegativeAt_cons, literalPositive, Bool.or_comm,
+        simp [hasPositiveAt_cons, hasNegativeAt_cons, literalPositive, 
           decide_eq_false (by omega : literalVar literal ≠ i)]
   · rw [List.getElem?_eq_none (by rw [hlen]; omega)]
     rw [List.getElem?_eq_none (by simpa using Nat.not_lt.mp hiv)]
@@ -1216,8 +1221,8 @@ private theorem bitLoopStacks_succ (S : RStacks) (bs : List WorkSymbol) (i : Nat
               S (.work .kinds))
           rw [htake]
           simp only [List.reverse_append, List.reverse_singleton,
-            List.singleton_append, List.flatMap_cons, List.flatMap_append,
-            List.flatMap_singleton, List.append_assoc]
+            List.singleton_append, List.flatMap_cons, 
+            List.append_assoc]
       | mixedFlag =>
           change (bs.take (i + 1)).reverse.flatMap bitMixedMarker ++
               S (.work .mixedFlag) =
@@ -1225,8 +1230,8 @@ private theorem bitLoopStacks_succ (S : RStacks) (bs : List WorkSymbol) (i : Nat
               S (.work .mixedFlag))
           rw [htake]
           simp only [List.reverse_append, List.reverse_singleton,
-            List.singleton_append, List.flatMap_cons, List.flatMap_append,
-            List.flatMap_singleton, List.append_assoc]
+            List.singleton_append, List.flatMap_cons, 
+            List.append_assoc]
       | _ => simp [bitLoopStacks, Function.update_of_ne]
 
 theorem bitsToKindsLoop_exits (bs : List WorkSymbol) (S : RStacks)
@@ -1248,7 +1253,7 @@ theorem bitsToKindsLoop_exits (bs : List WorkSymbol) (S : RStacks)
     have hsplit : bs.drop i = .bit p n :: bs.drop (i + 1) := by
       simpa [hbit] using List.drop_eq_getElem_cons (l := bs) hi
     have hstate : bitLoopStacks S bs i (.work .bitsRev) = .bit p n :: bs.drop (i + 1) := by
-      simp [bitLoopStacks, hbitsRev, hsplit]
+      simp [bitLoopStacks, hsplit]
     let S' := Function.update (bitLoopStacks S bs i) (.work .bitsRev) (bs.drop (i + 1))
     have hhandler := bitsToKindsHandler_bit_exits p n S'
     have hdisp := dispatch_exits (Γ := MachineAlphabet) (.work .bitsRev)
@@ -1321,9 +1326,6 @@ private theorem flatten_replicate_none_pair (width : Nat) :
   | zero => rfl
   | succ width ih =>
       rw [List.replicate_succ, List.flatten_cons]
-      change ([WorkSymbol.kind .none, WorkSymbol.kind .none] : List WorkSymbol) ++
-        (List.replicate width
-          ([WorkSymbol.kind .none, WorkSymbol.kind .none] : List WorkSymbol)).flatten = _
       rw [ih]
       have hlen : 2 * (width + 1) = 2 + 2 * width := by omega
       rw [hlen, List.replicate_add]
@@ -1344,7 +1346,7 @@ theorem buildNoneKinds_exits (width : Nat) (S : RStacks)
   have h1' : (copyWork .blockCols .macroCols .scratch).Exits S (4 * width + 2) S1 := by
     simpa [S1, hrows, hmacro] using h1
   have h2 := repeatPush_exits .macroCols .kinds (by decide)
-    [WorkSymbol.kind .none, WorkSymbol.kind .none] S1 width (by simp [S1, hmacro])
+    [WorkSymbol.kind .none, WorkSymbol.kind .none] S1 width (by simp [S1])
   have hkindsS1 : S1 (.work .kinds) = [] := by
     simpa [S1, Function.update_of_ne] using hkinds
   let S2 := Function.update
@@ -1399,9 +1401,9 @@ theorem prepareEvenKinds_nonmixed_exits (width : Nat) (bs : List WorkSymbol)
     (hkinds : S (.work .kinds) = [])
     (hmixed : S (.work .mixedFlag) = [])
     (hbitTemp : S (.work .bitTemp) = [])
-    (hblock : S (.work .blockCols) = marks width)
+    (_hblock : S (.work .blockCols) = marks width)
     (hmacro : S (.work .macroCols) = [])
-    (hscratch : S (.work .scratch) = [])
+    (_hscratch : S (.work .scratch) = [])
     (hnoMixed : bs.flatMap bitMixedMarker = []) :
     prepareEvenKinds.Exits S (6 * width + 5)
       (Function.update
@@ -1496,8 +1498,8 @@ theorem prepareEvenKinds_nonmixed_exits (width : Nat) (bs : List WorkSymbol)
     | input => simp [S3, S2, S1, S0]
     | output => simp [S3, S2, S1, S0]
     | work w =>
-        cases w <;> simp [S3, S2, S1, S0, K3, M3, hM3, hkinds, hmixed, hbitTemp,
-          hbitsRev, hmacro, Function.update_of_ne]
+        cases w <;> simp [S3, S2, S1, S0, K3, M3, hM3, hbitTemp,
+          hmacro, Function.update_of_ne]
   rw [hfinal] at hcomb
   have hsteps : 1 + (2 * width + 1 + (4 * width + 1 + 2)) = 6 * width + 5 := by omega
   unfold prepareEvenKinds
@@ -1579,7 +1581,7 @@ theorem prepareEvenKinds_mixed_exits (width : Nat) (bs : List WorkSymbol)
     (.work .mixedFlag) M3
   have hmixedS3 : S3 (.work .mixedFlag) ≠ [] := by simpa [S3, M3] using hsome
   have hkindLen : (S3 (.work .kinds)).length = 2 * width + 2 := by
-    simp only [S3, Function.update_self]
+    simp only [S3]
     simp [K3, flatMap_bitKindPair_length bs hall, hlen]
   have hmid := seq_exits (drain (.work .mixedFlag))
     (seq (drain (.work .kinds)) buildNoneKinds)
@@ -1588,7 +1590,7 @@ theorem prepareEvenKinds_mixed_exits (width : Nat) (bs : List WorkSymbol)
       (drain_exits (.work .kinds) (Function.update S3 (.work .mixedFlag) []))
       (buildNoneKinds_exits width
         (Function.update (Function.update S3 (.work .mixedFlag) []) (.work .kinds) [])
-        (by simpa [S3, S2, S1, S0, hblock, Function.update_of_ne] using hblock)
+        (by simp [S3, S2, S1, S0, hblock, Function.update_of_ne])
         (by simp)
         (by simp [S3, S2, S1, S0, hmacro, Function.update_of_ne])
         (by simp [S3, S2, S1, S0, hscratch, Function.update_of_ne])))
@@ -1647,8 +1649,8 @@ theorem prepareEvenKinds_mixed_exits (width : Nat) (bs : List WorkSymbol)
     | input => simp [S3, S2, S1, S0]
     | output => simp [S3, S2, S1, S0]
     | work w =>
-        cases w <;> simp [S3, S2, S1, S0, K3, M3, hkinds, hmixed, hbitTemp,
-          hbitsRev, hmacro, Function.update_of_ne]
+        cases w <;> simp [S3, S2, S1, S0, K3, M3, hbitTemp,
+          hmacro, Function.update_of_ne]
   rw [hfinal] at hcomb
   have hsteps : 1 + (2 * width + 1 + (4 * width + 1 +
       (11 * width + 2 * M3.length + 11))) =
@@ -1687,7 +1689,7 @@ theorem blockRowChunk_length (family : ScanBlockFamily) (kind : ScanKind)
   induction ks with
   | nil => rfl
   | cons k rest ih =>
-      simp [fineRowChunks, List.length_flatMap, blockRowChunk_length, blockFineExtent, ih]
+      simp [fineRowChunks, List.length_flatMap, blockRowChunk_length, blockFineExtent]
       ring
 
 @[simp] theorem fineRowTokens_length (family : ScanBlockFamily) (ks : List ScanKind)
@@ -1747,7 +1749,7 @@ private theorem emitChunksState_succ (family : ScanBlockFamily)
             unfold fineRowChunks
             rw [htake, List.flatMap_append]
             simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
-          simp only [emitChunksState, Function.update_self, Function.update_of_ne]
+          simp only [emitChunksState, Function.update_self]
           rw [hpref]
           simp only [workTokens, List.map_append, List.reverse_append, List.append_assoc]
       | _ => simp [emitChunksState, Function.update_of_ne]
@@ -1836,7 +1838,7 @@ theorem emitKindChunks_exits (family : ScanBlockFamily) (rr : Fin blockFineExten
 theorem reverse_dropLast_eq_tail_reverse (xs : List Token) :
     xs.dropLast.reverse = xs.reverse.tail := by
   have h := List.dropLast_reverse (l := xs.reverse)
-  simpa using congrArg List.reverse h
+  simp
 
 def emitFineRow (family : ScanBlockFamily) (rr : Fin blockFineExtent) : RRoutine :=
   seq (copyWork .kinds .rowCopy .scratch)
@@ -1873,7 +1875,7 @@ theorem emitFineRow_exits (family : ScanBlockFamily) (rr : Fin blockFineExtent)
       (workTokens (fineRowChunks family ks rr)).reverse ++ S (.work .rev) := by
     have hrev : S1 (.work .rev) = S (.work .rev) := by
       simp [S1, Function.update_of_ne]
-    simp [S2, hscratch, hrev, Function.update_of_ne]
+    simp [S2, hrev]
   have hfinal : S3 = Function.update
       (Function.update S (.work .rowCopy) [])
       (.work .rev)
@@ -1932,7 +1934,7 @@ private def emitConstantChunksState (chunk : List WorkSymbol) (S : RStacks)
     (((List.replicate i chunk).flatten) ++ S (.work .rev))
 
 private theorem emitConstantChunksState_succ (chunk : List WorkSymbol)
-    (S : RStacks) (ks : List ScanKind) (i : Nat) (hi : i < ks.length) :
+    (S : RStacks) (ks : List ScanKind) (i : Nat) (_hi : i < ks.length) :
     emitConstantChunksState chunk S ks (i + 1) =
       Function.update
         (Function.update (emitConstantChunksState chunk S ks i) (.work .rowCopy)
@@ -1990,7 +1992,7 @@ theorem emitConstantChunks_exits (chunk : List WorkSymbol) (ks : List ScanKind)
       | input => simp
       | output => simp
       | work w =>
-          cases w <;> simp [Function.update_of_ne, k]
+          cases w <;> simp [Function.update_of_ne]
     rw [hfinal] at hdisp
     simpa [Nat.add_comm] using hdisp
   have hloop := loop_exits (.work .rowCopy)
@@ -2078,7 +2080,7 @@ theorem repeat_gapRowChunkWork_eq_reverse (count : Nat) :
       rw [← ih]
       rfl
 
-def emitGapRow (family : ScanBlockFamily) : RRoutine :=
+def emitGapRow (_family : ScanBlockFamily) : RRoutine :=
   seq (copyWork .kinds .rowCopy .scratch)
     (seq (emitConstantChunks (gapRowChunkWork true)) (popOne (.work .rev)))
 
@@ -2118,7 +2120,7 @@ theorem emitGapRow_exits (family : ScanBlockFamily) (ks : List ScanKind) (S : RS
     omega
   have hrev2 : S2 (.work .rev) =
       (List.replicate ks.length (gapRowChunkWork true)).flatten ++ S (.work .rev) := by
-    simp [S2, hrev1, hscratch, Function.update_of_ne]
+    simp [S2, hrev1]
   have hfinal : S3 = Function.update
       (Function.update S (.work .rowCopy) [])
       (.work .rev)

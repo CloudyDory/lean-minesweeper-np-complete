@@ -204,8 +204,8 @@ theorem clause_rel_iff (missing : Dir) (p : Ports) :
 theorem empty_fullRel_iff (p : Ports) :
     Tile.empty.fullRel p ↔
       p.top = true ∧ p.right = true ∧ p.bottom = true ∧ p.left = true := by
-  simp only [Tile.fullRel, Tile.rel, Tile.inactiveFixed, Tile.active, true_and, Bool.false_eq_true,
-    ↓reduceIte]
+  simp only [Tile.fullRel, Tile.rel, Tile.inactiveFixed, Tile.active, true_and, 
+    ]
   constructor
   · intro h
     exact ⟨h .top (by decide), h .right (by decide), h .bottom (by decide), h .left (by decide)⟩
@@ -231,7 +231,7 @@ theorem straight_horizontal_fullRel_iff (p : Ports) :
       p.top = true ∧ p.bottom = true ∧
         ((p.left = true ∧ p.right = false) ∨
          (p.left = false ∧ p.right = true)) := by
-  simp only [Tile.fullRel, Tile.rel, Tile.inactiveFixed, Tile.active, decide_eq_true_eq, reduceCtorEq]
+  simp only [Tile.fullRel, Tile.rel, Tile.inactiveFixed, Tile.active]
   constructor
   · rintro ⟨hrel, hfixed⟩
     have htop := hfixed .top (by decide)

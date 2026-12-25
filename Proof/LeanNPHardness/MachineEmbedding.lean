@@ -120,9 +120,9 @@ theorem liftLeft_stepAux (first second : FinTM2)
       simpa only [liftLeftStmt, TM2.stepAux] using ih (update state) contents
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
-      · simpa only [liftLeftStmt, TM2.stepAux, h, cond_true] using
+      · simpa only [liftLeftStmt, TM2.stepAux, h, Bool.cond_true] using
           ihYes state contents
-      · simpa only [liftLeftStmt, TM2.stepAux, h, cond_false] using
+      · simpa only [liftLeftStmt, TM2.stepAux, h, Bool.cond_false] using
           ihNo state contents
   | goto next =>
       rfl
@@ -239,9 +239,9 @@ theorem liftRight_stepAux (first second : FinTM2)
       simpa only [liftRightStmt, TM2.stepAux] using ih (update state) contents
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
-      · simpa only [liftRightStmt, TM2.stepAux, h, cond_true] using
+      · simpa only [liftRightStmt, TM2.stepAux, h, Bool.cond_true] using
           ihYes state contents
-      · simpa only [liftRightStmt, TM2.stepAux, h, cond_false] using
+      · simpa only [liftRightStmt, TM2.stepAux, h, Bool.cond_false] using
           ihNo state contents
   | goto next =>
       rfl

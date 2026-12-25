@@ -87,7 +87,7 @@ theorem countInput_exits (x : List Γx) :
       rw [List.take_add_one, List.getElem?_eq_getElem hi]; simp
     rw [htake]
     gstacks_ext
-    all_goals simp [marks, List.replicate_succ]
+    simp [marks, List.replicate_succ]
   · intro i hi
     simp [paramStacks, List.drop_eq_nil_iff]; omega
   · simp [paramStacks]
@@ -158,7 +158,7 @@ noncomputable def parameterStage (bound time : Polynomial ℕ) (pb D width : ℕ
     (pushList (.work (.reg .pw)) (marks (4 * D * width)))
 
 /-- Exact cost of the parameter stage. -/
-noncomputable def parameterCost (bound time : Polynomial ℕ) (pb D width : ℕ) (n : ℕ) : ℕ :=
+noncomputable def parameterCost (bound time : Polynomial ℕ) (pb _D width : ℕ) (n : ℕ) : ℕ :=
   let q := bound.eval n
   let t := time.eval (n + q)
   let g := n + q + pb * t + 2

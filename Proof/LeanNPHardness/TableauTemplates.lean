@@ -62,21 +62,21 @@ theorem transitionRelation_cellGroup_real (k : I.tm.K) (j : ℕ) (hj : j < I.P) 
     I.toParams.localSystem.transitionRelation (I.cellGroup k j) = I.realRel k (j - I.D) := by
   funext vs
   simp only [LocalSystem.transitionRelation, Params.localSystem, Params.update_cellGroup' _ k j hj,
-    if_pos hreal, realRel, realUpdateAt, Nat.add_sub_cancel' hreal.1]
+    ite_eq_left hreal, realRel, realUpdateAt, Nat.add_sub_cancel' hreal.1]
 
 theorem transitionRelation_cellGroup_phantom (k : I.tm.K) (j : ℕ) (hj : j < I.P)
     (hreal : ¬ I.IsReal j) :
     I.toParams.localSystem.transitionRelation (I.cellGroup k j) = phantomRel := by
   funext vs
   simp only [LocalSystem.transitionRelation, Params.localSystem, Params.update_cellGroup' _ k j hj,
-    if_neg hreal, phantomRel]
+    ite_eq_right hreal, phantomRel]
 
 theorem cellTrans_eq (k : I.tm.K) (j : ℕ) (hj : j < I.P) :
     I.cellTrans k j = if I.IsReal j then I.cellRealDesc k (j - I.D) else I.phantomDesc := by
   by_cases hreal : I.IsReal j
-  · rw [cellTrans, if_pos hreal, if_pos hreal, cellRealDesc,
+  · rw [cellTrans, ite_eq_left hreal, ite_eq_left hreal, cellRealDesc,
       I.transitionRelation_cellGroup_real k j hj hreal]
-  · rw [cellTrans, if_neg hreal, if_neg hreal, phantomDesc,
+  · rw [cellTrans, ite_eq_right hreal, ite_eq_right hreal, phantomDesc,
       I.transitionRelation_cellGroup_phantom k j hj hreal]
 
 /-- The decoded tops have at most `D` symbols. -/
@@ -108,7 +108,7 @@ theorem realUpdateAt_of_ge (k : I.tm.K) (i : ℕ) (hi : 2 * I.D ≤ i) (vs : Lis
   | some l =>
       simp only [Params.cellUpdate]
       have hlen := I.headStep_stk_length_le (I.decodeHead vs) (I.decodeHead_tops_length_le vs) k
-      rw [if_neg (by omega), if_neg (by omega)]
+      rw [ite_eq_right (by omega), ite_eq_right (by omega)]
 
 theorem cellRealDesc_of_ge (k : I.tm.K) (i : ℕ) (hi : 2 * I.D ≤ i) :
     I.cellRealDesc k i = I.cellRealDesc k (2 * I.D) := by
@@ -132,23 +132,23 @@ theorem range_P_map_cellTrans (k : I.tm.K) :
   congr 1
   · apply map_range_eq_replicate
     intro j hj
-    rw [I.cellTrans_eq k j (by omega), if_neg]
+    rw [I.cellTrans_eq k j (by omega), ite_eq_right]
     simp only [Params.IsReal]; omega
   · apply List.map_congr_left
     intro i hi
     have hi' := List.mem_range.mp hi
     simp only [Function.comp_def]
-    rw [I.cellTrans_eq k (i + I.D) (by omega), if_pos (by simp only [Params.IsReal]; omega),
+    rw [I.cellTrans_eq k (i + I.D) (by omega), ite_eq_left (by simp only [Params.IsReal]; omega),
       Nat.add_sub_cancel]
   · apply map_range_eq_replicate
     intro i hi
     simp only [Function.comp_def]
     rw [I.cellTrans_eq k (i + (I.D + 2 * I.D)) (by omega),
-      if_pos (by simp only [Params.IsReal]; omega), I.cellRealDesc_of_ge k _ (by omega)]
+      ite_eq_left (by simp only [Params.IsReal]; omega), I.cellRealDesc_of_ge k _ (by omega)]
   · apply map_range_eq_replicate
     intro i hi
     simp only [Function.comp_def]
-    rw [I.cellTrans_eq k (i + (I.D + 2 * I.D + I.G)) (by omega), if_neg]
+    rw [I.cellTrans_eq k (i + (I.D + 2 * I.D + I.G)) (by omega), ite_eq_right]
     simp only [Params.IsReal]; omega
 
 /-! ### Initial-row templates -/

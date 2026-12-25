@@ -282,7 +282,7 @@ theorem formulaOf_cellTrans (t : ℕ) (k : I.tm.K) (j : ℕ) (hj : j < I.P) :
   rw [cellTrans, transBlock, Params.deps_cellGroup _ k j hj]
   by_cases hreal : I.IsReal j
   · obtain ⟨hDj, hjP⟩ := hreal
-    rw [if_pos ⟨hDj, hjP⟩, if_pos ⟨hDj, hjP⟩]
+    rw [ite_eq_left ⟨hDj, hjP⟩, ite_eq_left ⟨hDj, hjP⟩]
     apply formulaOf_registerDesc
     simp only [List.map_append, I.headRefs_map_eval _ t hgood, List.map_cons, List.map_nil]
     congr 2
@@ -296,7 +296,7 @@ theorem formulaOf_cellTrans (t : ℕ) (k : I.tm.K) (j : ℕ) (hj : j < I.P) :
     · simp only [eval_nextSelfRef, hwin, advance_pw, roundRegs_pw, reg_eq, count_eq,
         Params.cellGroup]
       ring
-  · rw [if_neg hreal, if_neg hreal]
+  · rw [ite_eq_right hreal, ite_eq_right hreal]
     apply formulaOf_registerDesc
     simp only [List.map_cons, List.map_nil, List.nil_append, eval_nextSelfRef, hwin, advance_pw,
       roundRegs_pw, reg_eq, count_eq, Params.cellGroup]
@@ -316,7 +316,7 @@ theorem formulaOf_initDesc (g : ℕ) (hgd : g < I.D + 2) :
   apply formulaOf_fixDesc
   simp [eval_headRef, reg_eq]
 
-theorem formulaOf_initCellDesc (k : I.tm.K) (j : ℕ) (hj : j < I.P) :
+theorem formulaOf_initCellDesc (k : I.tm.K) (j : ℕ) (_hj : j < I.P) :
     formulaOf (advance (I.roundRegs 0) (I.kIndex k * I.P + j)) (I.initCellDesc k j) =
       I.initBlock (I.cellGroup k j) := by
   have hwin : advance (I.roundRegs 0) (I.kIndex k * I.P + j) .win =
@@ -412,7 +412,7 @@ theorem render_roundJob (t : ℕ) (R : Regs) (hR : I.RoundGood t R) (d0 d1 : For
     (render R (I.roundJob d0 d1 dd f)).1 = encode (I.roundFormula (I.roundRegs t) d0 d1 dd f) ∧
       I.RoundGood (t + 1) (render R (I.roundJob d0 d1 dd f)).2 := by
   simp only [roundJob, render_append, I.render_openRound t R hR, render_roundEnd, List.append_nil]
-  refine ⟨by first | rfl | trivial, ?_, ?_, ?_⟩
+  refine ⟨by trivial, ?_, ?_, ?_⟩
   · simp only [Function.update_self, advance_win, advance_w, roundRegs_win, roundRegs_w, count_eq]
     ring
   · simp [Function.update_of_ne]

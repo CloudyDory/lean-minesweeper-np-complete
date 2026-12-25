@@ -3,7 +3,6 @@ import Proof.MinesweeperConcreteScanBlocks
 
 set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 10000
-set_option maxHeartbeats 2000000
 
 namespace MinesweeperReductionMachine
 open LeanNPHardness.CNF
@@ -74,7 +73,7 @@ private theorem formulaLoopState_zero_state (formula : Formula ℕ) :
   | output => simp [setW, Function.update_of_ne]
   | work w =>
       cases w <;> simp [setW, Function.update_of_ne, headeredState, countEnds_encode,
-        formulaUnarySize, workTokens] <;> rfl
+        workTokens]
 
 private theorem loopState_fineRows (formula : Formula ℕ) (k : ℕ) :
     formulaLoopState concreteScanBlockFamily formula k
@@ -150,7 +149,7 @@ private theorem loopState_other_empty (formula : Formula ℕ) (q : MachineStack)
   | input => rfl
   | output => rfl
   | work w =>
-      cases w <;> simp_all [headeredState, countEnds_encode, formulaUnarySize]
+      cases w <;> simp_all [headeredState]
 
 /-- Evaluating a nested triple `Function.update` on a work stack. -/
 private theorem upd3_apply (S : MachineStack → List WorkSymbol)

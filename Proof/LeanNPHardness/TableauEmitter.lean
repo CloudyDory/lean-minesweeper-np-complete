@@ -89,6 +89,7 @@ noncomputable def transChunks (k : I.tm.K) (g : ℕ) : List Instr :=
 
 noncomputable def transStackCost (g : ℕ) : ℕ := (I.D + 2 * I.D + 1) + ((7 * g + 3) + (I.D + 1))
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem transStack_emits (k : I.tm.K) :
     EmitsOnly (Γx := Γx) (I.transStack k) (I.transChunks k) I.transStackCost := by
   have := emitsOnly_seq (emitsOnly_emitList (Γx := Γx)
@@ -114,6 +115,7 @@ noncomputable def transRound : GRoutine Γx :=
 noncomputable def transRoundCost (g : ℕ) : ℕ :=
   (3 + I.D + 1) + (((stackList I.tm).map fun _ => I.transStackCost g).sum + 1 + 1)
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem transRound_emits :
     EmitsOnly (Γx := Γx) I.transRound
       (fun g => roundStart ++ I.headJob I.labelTrans I.varTrans I.dummyTrans ++
@@ -143,6 +145,7 @@ noncomputable def transRounds : GRoutine Γx := loopRounds I.transRound
 
 noncomputable def transRoundsCost (t g : ℕ) : ℕ := loopRoundsCost I.transRoundCost t g
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem transRounds_exits (x xk : List Γx) (n q m t tpb w pw : ℕ) (sk : List Instr) :
     (I.transRounds (Γx := Γx)).Exits (emitStacks x xk n q m t tpb I.G w pw 0 0 sk)
       (I.transRoundsCost t I.G)
@@ -177,37 +180,36 @@ noncomputable def finalStackCost (k : I.tm.K) (g : ℕ) : ℕ :=
   if k = I.tm.k₁ then (I.D + 1 + 1) + ((4 * g + 2 + (1 + (3 * (g - 1) + 1))) + (3 * I.D + 1))
   else (7 * g + 3) + (4 * I.D + 1)
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem finalStack_emits (k : I.tm.K) :
     EmitsOnly (Γx := Γx) (I.finalStack k) (I.finalChunks k) (I.finalStackCost k) := by
-  letI : DecidableEq I.tm.K := I.tm.decidableEqK
   by_cases hk : k = I.tm.k₁
   · have := emitsOnly_seq (emitsOnly_emitList (Γx := Γx)
         (List.replicate I.D (cellChunk I.zeroDesc) ++ [cellChunk I.outDesc]))
       (emitsOnly_seq (emitsOnly_emitGpred (Γx := Γx) (cellChunk I.zeroDesc))
         (emitsOnly_emitList (Γx := Γx) (List.replicate (3 * I.D) (cellChunk I.zeroDesc))))
-    simp only [finalStack, if_pos hk]
+    simp only [finalStack, ite_eq_left hk]
     convert this using 1 <;> funext g
     · simp [finalChunks, hk]
     · simp [finalStackCost, hk]
   · have := emitsOnly_seq (emitsOnly_emitG (Γx := Γx) (cellChunk I.zeroDesc))
       (emitsOnly_emitList (Γx := Γx) (List.replicate (4 * I.D) (cellChunk I.zeroDesc)))
-    simp only [finalStack, if_neg hk]
+    simp only [finalStack, ite_eq_right hk]
     convert this using 1 <;> funext g
     · simp [finalChunks, hk]
     · simp [finalStackCost, hk]
 
 theorem finalChunks_G (k : I.tm.K) :
     I.finalChunks k I.G = ((List.range I.P).map (I.finalCellDesc k)).flatMap cellChunk := by
-  letI : DecidableEq I.tm.K := I.tm.decidableEqK
   have hG := I.G_ge_two
   by_cases hk : k = I.tm.k₁
   · subst hk
-    rw [I.range_P_map_finalCellDesc, finalChunks, if_pos rfl,
+    rw [I.range_P_map_finalCellDesc, finalChunks, ite_eq_left rfl,
       show I.G + 3 * I.D - 1 = (I.G - 1) + 3 * I.D by omega]
     simp only [flatMap_eq_flatten_map, List.map_append, List.flatten_append, List.map_replicate,
       List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil,
       List.replicate_add, List.append_assoc]
-  · rw [I.range_P_map_finalCellDesc_of_ne k hk, finalChunks, if_neg hk, I.P_eq,
+  · rw [I.range_P_map_finalCellDesc_of_ne k hk, finalChunks, ite_eq_right hk, I.P_eq,
       List.replicate_add, List.flatMap_append, replicate_flatMap, replicate_flatMap]
 
 noncomputable def finalRound : GRoutine Γx :=
@@ -217,6 +219,7 @@ noncomputable def finalRound : GRoutine Γx :=
 noncomputable def finalRoundCost (g : ℕ) : ℕ :=
   (3 + I.D + 1) + (((stackList I.tm).map fun k => I.finalStackCost k g).sum + 1)
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem finalRound_exits (x xk : List Γx) (n q m t tpb w pw : ℕ) (sk : List Instr) :
     (I.finalRound (Γx := Γx)).Exits (emitStacks x xk n q m t tpb I.G w pw 0 0 sk)
       (I.finalRoundCost I.G)
@@ -304,10 +307,9 @@ noncomputable def initOtherChunks (g : ℕ) : List Instr :=
 
 theorem initStack_emits_of_ne (k : I.tm.K) (hk : k ≠ I.tm.k₀) :
     EmitsOnly (Γx := Γx) (I.initStack conv k) I.initOtherChunks (fun g => (7 * g + 3) + (4 * I.D + 1)) := by
-  letI : DecidableEq I.tm.K := I.tm.decidableEqK
   have := emitsOnly_seq (emitsOnly_emitG (Γx := Γx) (cellChunk I.zeroDesc))
     (emitsOnly_emitList (Γx := Γx) (List.replicate (4 * I.D) (cellChunk I.zeroDesc)))
-  simp only [initStack, if_neg hk]
+  simp only [initStack, ite_eq_right hk]
   convert this using 1 <;> funext g
   · simp [initOtherChunks]
   · simp
@@ -340,7 +342,6 @@ theorem initRound_exits (x xk : List Γx) (m w pw : ℕ) (sk : List Instr) :
       (emitStacks [] xk x.length I.certBound m I.horizon (I.horizon * I.pb) I.G w pw 0 0
         ((roundStart ++ I.headJob (I.initDesc 0) (I.initDesc 1) I.initDesc ++
           (stackList I.tm).flatMap (I.initChunksAt conv x)).reverse ++ sk)) := by
-  letI : DecidableEq I.tm.K := I.tm.decidableEqK
   obtain ⟨pre, post, hsplit⟩ := List.mem_iff_append.mp (mem_stackList I.tm I.tm.k₀)
   have hnodup := stackList_nodup I.tm
   rw [hsplit] at hnodup
@@ -382,26 +383,26 @@ theorem initRound_exits (x xk : List Γx) (m w pw : ℕ) (sk : List Instr) :
       pre.map fun _ => (7 * I.G + 3) + (4 * I.D + 1) :=
     List.map_congr_left fun k hk => by
       simp only [initStackCostAt]
-      rw [if_neg (fun e => hpre (by rw [← e]; exact hk))]
+      rw [ite_eq_right (fun e => hpre (by rw [← e]; exact hk))]
   have hpostCost : post.map (I.initStackCostAt x.length) =
       post.map fun _ => (7 * I.G + 3) + (4 * I.D + 1) :=
     List.map_congr_left fun k hk => by
       simp only [initStackCostAt]
-      rw [if_neg (fun e => hpost (by rw [← e]; exact hk))]
+      rw [ite_eq_right (fun e => hpost (by rw [← e]; exact hk))]
   have hpreCh : pre.flatMap (I.initChunksAt conv x) = pre.flatMap fun _ => I.initOtherChunks I.G :=
     flatMap_congr_mem _ _ _ fun k hk => by
       simp only [initChunksAt]
-      rw [if_neg (fun e => hpre (by rw [← e]; exact hk))]
+      rw [ite_eq_right (fun e => hpre (by rw [← e]; exact hk))]
   have hpostCh : post.flatMap (I.initChunksAt conv x) = post.flatMap fun _ => I.initOtherChunks I.G :=
     flatMap_congr_mem _ _ _ fun k hk => by
       simp only [initChunksAt]
-      rw [if_neg (fun e => hpost (by rw [← e]; exact hk))]
+      rw [ite_eq_right (fun e => hpost (by rw [← e]; exact hk))]
   have hk0Ch : I.initChunksAt conv x I.tm.k₀ =
       I.initInputChunks conv x I.certBound (I.horizon * I.pb) := by
-    rw [initChunksAt, if_pos rfl]
+    rw [initChunksAt, ite_eq_left rfl]
   have hk0Cost : I.initStackCostAt x.length I.tm.k₀ =
       I.initInputCost x.length I.certBound (I.horizon * I.pb) := by
-    rw [initStackCostAt, if_pos rfl]
+    rw [initStackCostAt, ite_eq_left rfl]
   have this := seq_exits _ _ hhead (hprefold _)
   rw [initRound, hfold]
   convert this using 1
@@ -417,7 +418,6 @@ theorem initRound_chunks_eq (x : List Γx) (hx : I.input = x.map conv) :
     roundStart ++ I.headJob (I.initDesc 0) (I.initDesc 1) I.initDesc ++
         (stackList I.tm).flatMap (I.initChunksAt conv x) =
       I.openRound (I.initDesc 0) (I.initDesc 1) I.initDesc I.initCellDesc := by
-  letI : DecidableEq I.tm.K := I.tm.decidableEqK
   simp only [Instance.openRound, cellsJob_eq]
   congr 1
   apply List.flatMap_congr
@@ -426,7 +426,7 @@ theorem initRound_chunks_eq (x : List Γx) (hx : I.input = x.map conv) :
   · subst hk
     simp only [initChunksAt, ↓reduceIte]
     exact I.initInputChunks_eq conv x hx
-  · simp only [initChunksAt, if_neg hk]
+  · simp only [initChunksAt, ite_eq_right hk]
     exact I.initOtherChunks_G k hk
 
 /-! ### The emitter -/

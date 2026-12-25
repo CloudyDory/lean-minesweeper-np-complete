@@ -56,7 +56,7 @@ theorem machineInput (bits : List Bool) :
       (tableauInstance verify bound computer x).input ++
         bits.map (tableauInstance verify bound computer x).certSym := by
   simp [tableauInstance, PairEncoding.finEncoding_encode, certificateEncoding,
-    MachinePrimitives.RawBoolList.finEncoding, List.map_append, List.map_map, Function.comp_def]
+    List.map_append, List.map_map, Function.comp_def]
 
 theorem machineOutput (b : Bool) :
     List.map computer.outputAlphabet.invFun (finEncodingBoolBool.encode b) =
@@ -68,7 +68,7 @@ theorem pairedLength_le (bits : List Bool)
     (hbits : bits.length ≤ bound.eval (problem.encoding.encode x).length) :
     ((PairEncoding.finEncoding problem.encoding certificateEncoding).encode (x, bits)).length ≤
       (problem.encoding.encode x).length + bound.eval (problem.encoding.encode x).length := by
-  simp [PairEncoding.finEncoding_encode_length, certificateEncoding]
+  simp [certificateEncoding]
   omega
 
 /-- The tableau is satisfiable exactly when some certificate within the bound

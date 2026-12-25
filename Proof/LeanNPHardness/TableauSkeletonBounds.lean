@@ -92,7 +92,7 @@ theorem cellRealDesc_mem (k : I.tm.K) (i : ℕ) (hi : i ≤ 2 * I.D) :
   exact Or.inl (Or.inr ⟨k, mem_stackList _ k, i, by omega, rfl⟩)
 
 theorem symDesc_mem (s : I.tm.Γ I.tm.k₀) : I.symDesc s ∈ I.template.descList := by
-  letI := I.tm.Γk₀Fin
+  let := I.tm.Γk₀Fin
   rw [← template_symDesc]
   simp only [descList, List.mem_append, List.mem_map]
   exact Or.inr ⟨s, Finset.mem_toList.mpr (Finset.mem_univ s), rfl⟩
@@ -193,7 +193,7 @@ theorem initCellDesc_length_le : ∀ d ∈ I.cellDescs I.initCellDesc,
   intro d hd
   obtain ⟨k, hk⟩ := I.mem_cellDescs hd
   apply I.template.formulaJob_length_le_chunkBound
-  letI : DecidableEq I.tm.K := I.tm.decidableEqK
+  let : DecidableEq I.tm.K := I.tm.decidableEqK
   by_cases hk0 : k = I.tm.k₀
   · subst hk0
     rw [I.range_P_map_initCellDesc] at hk
@@ -212,7 +212,7 @@ theorem finalCellDesc_length_le : ∀ d ∈ I.cellDescs I.finalCellDesc,
   intro d hd
   obtain ⟨k, hk⟩ := I.mem_cellDescs hd
   apply I.template.formulaJob_length_le_chunkBound
-  letI : DecidableEq I.tm.K := I.tm.decidableEqK
+  let : DecidableEq I.tm.K := I.tm.decidableEqK
   by_cases hk1 : k = I.tm.k₁
   · subst hk1
     rw [I.range_P_map_finalCellDesc] at hk

@@ -71,7 +71,8 @@ theorem normalizeThree_payloadSize_le (clause : Clause Nat) :
     rw [Nat.size_bit (by decide), Nat.size_one]
   rcases clause with _ | ⟨a, _ | ⟨b, _ | ⟨c, rest⟩⟩⟩
   all_goals simp [normalizeThree, encodedSize, Literal.toNat,
-    hzero, hone, htwo, hthree] <;> omega
+    hzero, hone, htwo, hthree]
+  all_goals omega
 
 end Clause
 

@@ -38,6 +38,7 @@ def emitStacks (x xk : List Γx) (n q m t tpb g w pw : ℕ) (c1 c2 : ℕ) (sk : 
   | .work (.reg .pw) => marks pw
   | _ => []
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem paramStacks_eq_emitStacks (x xk : List Γx) (n q m t tpb g w pw : ℕ) :
     paramStacks x xk n q m t tpb g w pw = emitStacks x xk n q m t tpb g w pw 0 0 [] := by
   funext k
@@ -56,6 +57,7 @@ macro "estacks_ext" : tactic =>
 /-- Push one chunk, reversed. -/
 def emit (chunk : List Instr) : GRoutine Γx := pushList .skel chunk.reverse
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem emit_exits (chunk : List Instr) (x xk : List Γx) (n q m t tpb g w pw c1 c2 : ℕ)
     (sk : List Instr) :
     (emit (Γx := Γx) chunk).Exits (emitStacks x xk n q m t tpb g w pw c1 c2 sk) 1
@@ -70,6 +72,7 @@ def emitList : List (List Instr) → GRoutine Γx
   | [] => skip
   | c :: cs => seq (emit c) (emitList cs)
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem emitList_exits (cs : List (List Instr)) :
     ∀ (x xk : List Γx) (n q m t tpb g w pw c1 c2 : ℕ) (sk : List Instr),
       (emitList (Γx := Γx) cs).Exits (emitStacks x xk n q m t tpb g w pw c1 c2 sk) (cs.length + 1)
@@ -91,6 +94,7 @@ theorem emitList_exits (cs : List (List Instr)) :
 def loopEmit2 (chunk : List Instr) : GRoutine Γx :=
   loop (.work (.cnt .copy2)) (seq (popOne (.work (.cnt .copy2))) (emit chunk))
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem loopEmit2_exits (chunk : List Instr) (x xk : List Γx) (n q m t tpb g w pw c1 : ℕ)
     (k : ℕ) (sk : List Instr) :
     (loopEmit2 (Γx := Γx) chunk).Exits (emitStacks x xk n q m t tpb g w pw c1 k sk) (3 * k + 1)
@@ -163,6 +167,7 @@ theorem loopInput_exits (f : Γx → List Instr) (x xk : List Γx) (n q m t tpb 
 /-- Copy the generic-cell counter onto the second loop copy. -/
 def copyG2 : GRoutine Γx := copyWork (.cnt .g) (.cnt .copy2) .scratch
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem copyG2_exits (x xk : List Γx) (n q m t tpb g w pw c1 : ℕ) (sk : List Instr) :
     (copyG2 (Γx := Γx)).Exits (emitStacks x xk n q m t tpb g w pw c1 0 sk) (4 * g + 2)
       (emitStacks x xk n q m t tpb g w pw c1 g sk) := by
@@ -175,6 +180,7 @@ theorem copyG2_exits (x xk : List Γx) (n q m t tpb g w pw c1 : ℕ) (sk : List 
 /-- Copy a counter onto the second loop copy. -/
 def copyTo2 (c : Counter) : GRoutine Γx := copyWork (.cnt c) (.cnt .copy2) .scratch
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem copyTo2_q_exits (x xk : List Γx) (n q m t tpb g w pw c1 : ℕ) (sk : List Instr) :
     (copyTo2 (Γx := Γx) .q).Exits (emitStacks x xk n q m t tpb g w pw c1 0 sk) (4 * q + 2)
       (emitStacks x xk n q m t tpb g w pw c1 q sk) := by
@@ -184,6 +190,7 @@ theorem copyTo2_q_exits (x xk : List Γx) (n q m t tpb g w pw c1 : ℕ) (sk : Li
   · simp [emitStacks]
   · estacks_ext
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem copyTo2_tpb_exits (x xk : List Γx) (n q m t tpb g w pw c1 : ℕ) (sk : List Instr) :
     (copyTo2 (Γx := Γx) .tpb).Exits (emitStacks x xk n q m t tpb g w pw c1 0 sk) (4 * tpb + 2)
       (emitStacks x xk n q m t tpb g w pw c1 tpb sk) := by
@@ -196,6 +203,7 @@ theorem copyTo2_tpb_exits (x xk : List Γx) (n q m t tpb g w pw c1 : ℕ) (sk : 
 /-- Copy the horizon counter onto the first loop copy. -/
 def copyT1 : GRoutine Γx := copyWork (.cnt .t) (.cnt .copy1) .scratch
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem copyT1_exits (x xk : List Γx) (n q m t tpb g w pw c2 : ℕ) (sk : List Instr) :
     (copyT1 (Γx := Γx)).Exits (emitStacks x xk n q m t tpb g w pw 0 c2 sk) (4 * t + 2)
       (emitStacks x xk n q m t tpb g w pw t c2 sk) := by
@@ -221,6 +229,7 @@ def EmitsOnly (r : GRoutine Γx) (chunks : ℕ → List Instr) (cost : ℕ → �
     r.Exits (emitStacks x xk n q m t tpb g w pw c1 0 sk) (cost g)
       (emitStacks x xk n q m t tpb g w pw c1 0 ((chunks g).reverse ++ sk))
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem emitsOnly_seq {r₁ r₂ : GRoutine Γx} {ch₁ ch₂ : ℕ → List Instr} {c₁ c₂ : ℕ → ℕ}
     (h₁ : EmitsOnly r₁ ch₁ c₁) (h₂ : EmitsOnly r₂ ch₂ c₂) :
     EmitsOnly (seq r₁ r₂) (fun g => ch₁ g ++ ch₂ g) (fun g => c₁ g + c₂ g) := by
@@ -229,14 +238,17 @@ theorem emitsOnly_seq {r₁ r₂ : GRoutine Γx} {ch₁ ch₂ : ℕ → List Ins
     (h₂ x xk n q m t tpb g w pw c1 ((ch₁ g).reverse ++ sk))
   simpa [List.reverse_append, List.append_assoc] using this
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem emitsOnly_skip : EmitsOnly (Γx := Γx) skip (fun _ => []) (fun _ => 1) := by
   intro x xk n q m t tpb g w pw c1 sk
   simpa using skip_exits (emitStacks x xk n q m t tpb g w pw c1 0 sk)
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem emitsOnly_emit (chunk : List Instr) :
     EmitsOnly (Γx := Γx) (emit chunk) (fun _ => chunk) (fun _ => 1) :=
   fun x xk n q m t tpb g w pw c1 sk => emit_exits chunk x xk n q m t tpb g w pw c1 0 sk
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem emitsOnly_emitList (cs : List (List Instr)) :
     EmitsOnly (Γx := Γx) (emitList cs) (fun _ => cs.flatten) (fun _ => cs.length + 1) :=
   fun x xk n q m t tpb g w pw c1 sk => emitList_exits cs x xk n q m t tpb g w pw c1 0 sk
@@ -244,6 +256,7 @@ theorem emitsOnly_emitList (cs : List (List Instr)) :
 /-- Emit a chunk `G` times through the second copy. -/
 def emitG (chunk : List Instr) : GRoutine Γx := seq copyG2 (loopEmit2 chunk)
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem emitsOnly_emitG (chunk : List Instr) :
     EmitsOnly (Γx := Γx) (emitG chunk) (fun g => (List.replicate g chunk).flatten)
       (fun g => 7 * g + 3) := by
@@ -258,6 +271,7 @@ theorem emitsOnly_emitG (chunk : List Instr) :
 def emitGpred (chunk : List Instr) : GRoutine Γx :=
   seq copyG2 (seq (popOne (.work (.cnt .copy2))) (loopEmit2 chunk))
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem emitsOnly_emitGpred (chunk : List Instr) :
     EmitsOnly (Γx := Γx) (emitGpred chunk) (fun g => (List.replicate (g - 1) chunk).flatten)
       (fun g => 4 * g + 2 + (1 + (3 * (g - 1) + 1))) := by
@@ -273,6 +287,7 @@ theorem emitsOnly_emitGpred (chunk : List Instr) :
   exact seq_exits _ _ (copyG2_exits x xk n q m t tpb g w pw c1 sk)
     (seq_exits _ _ pop (loopEmit2_exits chunk x xk n q m t tpb g w pw c1 (g - 1) sk))
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem emitsOnly_foldStacks {K : Type} (L : List K) (f : K → GRoutine Γx)
     (chunks : K → ℕ → List Instr) (cost : K → ℕ → ℕ)
     (h : ∀ k ∈ L, EmitsOnly (f k) (chunks k) (cost k)) :
@@ -319,6 +334,7 @@ def loopRounds (r : GRoutine Γx) : GRoutine Γx :=
 def loopRoundsCost (cost : ℕ → ℕ) (t g : ℕ) : ℕ :=
   4 * t + 2 + loopSteps (fun _ => 1 + cost g) t
 
+omit [Fintype Γx] [DecidableEq Γx] in
 theorem loopRounds_exits (r : GRoutine Γx) (chunks : ℕ → List Instr) (cost : ℕ → ℕ)
     (h : EmitsOnly r chunks cost) (x xk : List Γx) (n q m t tpb g w pw : ℕ) (sk : List Instr) :
     (loopRounds r).Exits (emitStacks x xk n q m t tpb g w pw 0 0 sk) (loopRoundsCost cost t g)

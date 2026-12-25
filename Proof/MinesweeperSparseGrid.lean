@@ -95,7 +95,7 @@ theorem lookupBy_eq_some_of_mem_sorted {α : Type} {key : α → Nat} {k : Nat}
       · simp [lookupBy, hk]
       · have hlt : key y < key x := headLtBy_of_mem hs.1 htail
         have hne : key y ≠ k := by omega
-        simp only [lookupBy, if_neg hne]
+        simp only [lookupBy, ite_eq_right hne]
         exact ih hs.2 htail
 
 /-- Executable strict-sortedness check. -/
@@ -447,7 +447,7 @@ theorem rowsGrid_hgapOK (rows : List ScanRow) (rootMask : Nat → Nat) (idx : Na
                 simp [hleft] at hzLookup
                 have hbad : False := by
                   rw [← hzLookup] at hzAct
-                  simpa [hxFalse] using hzAct
+                  simp [hxFalse] at hzAct
                 exact False.elim hbad
               · cases ha : y.tile.active .left <;> simp_all
         rw [hxtile, hxFalse, hyFalse]
@@ -482,7 +482,7 @@ theorem rowsGrid_vgapOK (rows : List ScanRow) (rootMask : Nat → Nat) (idx : Na
               have hyStep := (rowsCheck_cell rows rootMask idx hcheck hrow hcell).2.2.2 .top
               have hycol : y.col = c.val := lookupCell_eq_some_row hbottom
               have hyBounds : neighborInBounds row.row y.col .top = true := by
-                simp only [neighborInBounds, hycol, decide_eq_true_eq]
+                simp only [neighborInBounds, decide_eq_true_eq]
                 omega
               have hyCoord : neighborCoord row.row y.col .top = (r.val, c.val) := by
                 simp [neighborCoord, hycol, hrow_eq]
@@ -540,7 +540,7 @@ theorem rowsGrid_vgapOK (rows : List ScanRow) (rootMask : Nat → Nat) (idx : Na
                 have hyStep := (rowsCheck_cell rows rootMask idx hcheck hrow2 hcell2).2.2.2 .top
                 have hycol : y.col = c.val := lookupCell_eq_some_row hbottom
                 have hyBounds : neighborInBounds row2.row y.col .top = true := by
-                  simp only [neighborInBounds, hycol, decide_eq_true_eq]
+                  simp only [neighborInBounds, decide_eq_true_eq]
                   omega
                 have hyCoord : neighborCoord row2.row y.col .top = (r.val, c.val) := by
                   simp [neighborCoord, hycol, hrow2_eq]
@@ -550,7 +550,7 @@ theorem rowsGrid_vgapOK (rows : List ScanRow) (rootMask : Nat → Nat) (idx : Na
                 simp [htop] at hzLookup
                 have hbad : False := by
                   rw [← hzLookup] at hzAct
-                  simpa [hxFalse] using hzAct
+                  simp [hxFalse] at hzAct
                 exact False.elim hbad
               · cases ha : y.tile.active .top <;> simp_all
         rw [hxtile, hxFalse, hyFalse]
@@ -1009,7 +1009,7 @@ theorem edgeMatches_gives_bne {rows : List ScanRow} {roots : List PortRef}
           (bits ⟨parent.row, hpr⟩ ⟨parent.col, hpc⟩).get child.dir := by
         rw [hpEqR, hpEqC]
       have hx := pairXorTileB_sound hpair hloc
-      simp only [edgeParity, hedge]
+      simp only [edgeParity]
       rw [hpBit, hcBit, hchildBits]
       exact (bne_true_iff_exactlyOne _ _).mpr hx
   | splitEqualTB =>
@@ -1034,7 +1034,7 @@ theorem edgeMatches_gives_bne {rows : List ScanRow} {roots : List PortRef}
       have hchildBits : (bits ⟨child.row, hcr⟩ ⟨child.col, hcc⟩).get child.dir =
           (bits ⟨parent.row, hpr⟩ ⟨parent.col, hpc⟩).get child.dir := by
         rw [hpEqR, hpEqC]
-      simp only [edgeParity, hedge]
+      simp only [edgeParity]
       rw [hpBit, hcBit, hchildBits]
       apply (bne_eq_false_iff_eq _ _).mpr
       rcases hdirs with ⟨hpDir, hcDir⟩ | ⟨hpDir, hcDir⟩
@@ -1064,7 +1064,7 @@ theorem edgeMatches_gives_bne {rows : List ScanRow} {roots : List PortRef}
       have hchildBits : (bits ⟨child.row, hcr⟩ ⟨child.col, hcc⟩).get child.dir =
           (bits ⟨parent.row, hpr⟩ ⟨parent.col, hpc⟩).get child.dir := by
         rw [hpEqR, hpEqC]
-      simp only [edgeParity, hedge]
+      simp only [edgeParity]
       rw [hpBit, hcBit, hchildBits]
       apply (bne_eq_false_iff_eq _ _).mpr
       rcases hdirs with ⟨hpDir, hcDir⟩ | ⟨hpDir, hcDir⟩
@@ -1104,7 +1104,7 @@ theorem edgeMatches_gives_bne {rows : List ScanRow} {roots : List PortRef}
             ((bits ⟨child.row, hcr⟩ ⟨child.col, hcc⟩).get .left) :=
           by
             simpa only [hpCellRowEq, Ports.get_right, Ports.get_left] using hg2
-        simp only [edgeParity, hedge]
+        simp only [edgeParity]
         rw [← hleftBit, ← hrightBit]
         exact (bne_true_iff_exactlyOne _ _).mpr hx
       · have hpCellRowEq :
@@ -1128,7 +1128,7 @@ theorem edgeMatches_gives_bne {rows : List ScanRow} {roots : List PortRef}
         have hchildRight : (bits ⟨child.row, hcr⟩ ⟨child.col, hcc⟩).get .right =
             nodeBit rows bits child := by
           simp only [hcBit, hcDir]
-        simp only [edgeParity, hedge]
+        simp only [edgeParity]
         rw [← hparentLeft, ← hchildRight]
         exact (bne_true_iff_exactlyOne _ _).mpr hy
   | verticalGap =>
@@ -1160,7 +1160,7 @@ theorem edgeMatches_gives_bne {rows : List ScanRow} {roots : List PortRef}
         have hchildTop : (bits ⟨child.row, hcr⟩ ⟨child.col, hcc⟩).get .top =
             nodeBit rows bits child := by
           simp only [hcBit, hcDir]
-        simp only [edgeParity, hedge]
+        simp only [edgeParity]
         rw [← hparentBottom, ← hchildTop]
         exact (bne_true_iff_exactlyOne _ _).mpr hx
       · have hpCellColEq :
@@ -1184,7 +1184,7 @@ theorem edgeMatches_gives_bne {rows : List ScanRow} {roots : List PortRef}
         have hchildBottom : (bits ⟨child.row, hcr⟩ ⟨child.col, hcc⟩).get .bottom =
             nodeBit rows bits child := by
           simp only [hcBit, hcDir]
-        simp only [edgeParity, hedge]
+        simp only [edgeParity]
         rw [← hparentTop, ← hchildBottom]
         exact (bne_true_iff_exactlyOne _ _).mpr hy
 
@@ -1195,7 +1195,7 @@ theorem nodeBit_eq_rootValue {rows : List ScanRow} {roots : List PortRef}
     (hsort : rowsSortedB rows = true)
     (hgrid : (rowsGrid rows).Satisfies bits)
     (hcheck : nodesCheck rows roots table = true) :
-    ∀ j (hj : j < table.size),
+    ∀ j (_hj : j < table.size),
       nodeBit rows bits (nodeAt table j) =
         (rootValue rows bits roots (nodeAt table j).root !=
           (nodeAt table j).parity) := by
@@ -1485,7 +1485,7 @@ theorem extendFin_rootValue (rows : List ScanRow)
   funext j
   by_cases h : j < roots.length
   · simp [extendFin, h, rootValue, portRefAt, List.getD_eq_getElem?_getD,
-      List.getElem?_eq_getElem h]
+      ]
   · have hge : roots.length ≤ j := Nat.le_of_not_gt h
     simp [extendFin, h, rootValue, portRefAt, portBit, defaultPortRef,
       List.getD_eq_getElem?_getD]

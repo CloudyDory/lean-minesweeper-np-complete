@@ -147,7 +147,7 @@ noncomputable def cellOf (g : ℕ) : Option (p.tm.K × ℕ) :=
 theorem cellOf_cellGroup (k : p.tm.K) (j : ℕ) (hj : j < p.P) :
     p.cellOf (p.cellGroup k j) = some (k, j) := by
   have hge := p.cellGroup_ge k j
-  simp only [cellOf, if_neg (Nat.not_lt.mpr hge)]
+  simp only [cellOf, ite_eq_right (Nat.not_lt.mpr hge)]
   have hsub : p.cellGroup k j - (p.D + 2) = p.kIndex k * p.P + j := by
     simp only [cellGroup]; omega
   rw [hsub, p.cellGroup_div k j hj, p.cellGroup_mod k j hj, p.stackList_getElem?_kIndex k]
@@ -266,7 +266,8 @@ theorem headGroups_getElem?_cell (k : p.tm.K) (i : ℕ) (hi : i < p.D) :
   have hidx : 2 + p.kIndex k * p.D + i - [0, 1].length = p.kIndex k * p.D + i := by
     simp; omega
   rw [hidx]
-  rw [getElem?_flatMap_uniform _ _ p.D (fun _ => by simp) _ _ (p.kIndex_lt k) hi]
+  rw [LeanNPHardness.getElem?_flatMap_uniform _ _ p.D (fun _ => by simp) _ _
+    (p.kIndex_lt k) hi]
   have hk : (stackList p.tm)[p.kIndex k]'(p.kIndex_lt k) = k := by
     have := p.stackList_getElem?_kIndex k
     rw [List.getElem?_eq_getElem (p.kIndex_lt k)] at this
@@ -422,7 +423,7 @@ theorem update_cellGroup' (k : p.tm.K) (j : ℕ) (hj : j < p.P) (vs : List ℕ) 
     p.update (p.cellGroup k j) vs = if p.IsReal j then p.realUpdate k j vs else 0 := by
   have hge := p.cellGroup_ge k j
   simp only [update, p.cellOf_cellGroup k j hj, show p.cellGroup k j ≠ 0 by omega,
-    show p.cellGroup k j ≠ 1 by omega, if_false]
+    show p.cellGroup k j ≠ 1 by omega, ite_false]
 
 theorem update_cellGroup (k : p.tm.K) (j : ℕ) (hj : j < p.P) (vs : List ℕ) :
     p.update (p.cellGroup k j) vs =
@@ -435,7 +436,7 @@ theorem update_cellGroup (k : p.tm.K) (j : ℕ) (hj : j < p.P) (vs : List ℕ) :
       else 0 := by
   have hge := p.cellGroup_ge k j
   simp only [update, p.cellOf_cellGroup k j hj, show p.cellGroup k j ≠ 0 by omega,
-    show p.cellGroup k j ≠ 1 by omega, if_false, realUpdate]
+    show p.cellGroup k j ≠ 1 by omega, ite_false, realUpdate]
 
 /-! ### Invariants -/
 
@@ -602,7 +603,7 @@ theorem local_step (t : ℕ) (c : p.tm.Cfg) (ht : t < p.horizon) (hc : p.Inv t c
   · rw [p.value_cellGroup _ k j hj, p.deps_cellGroup k j hj, p.update_cellGroup k j hj]
     by_cases hreal : p.IsReal j
     · obtain ⟨hDj, hjP⟩ := hreal
-      rw [if_pos ⟨hDj, hjP⟩, if_pos ⟨hDj, hjP⟩, List.map_append,
+      rw [ite_eq_left ⟨hDj, hjP⟩, ite_eq_left ⟨hDj, hjP⟩, List.map_append,
         p.decodeHead_append _ _ (by simp), hhead,
         List.drop_left' (by simp)]
       simp only [cfgHead]
@@ -617,8 +618,8 @@ theorem local_step (t : ℕ) (c : p.tm.Cfg) (ht : t < p.horizon) (hc : p.Inv t c
           have hS'len := p.newTop_length_le c l k
           by_cases hi : j - p.D <
               ((TM2.stepAux (p.tm.m l) c.var fun k => (c.stk k).take p.D).stk k).length
-          · rw [if_pos hi, List.getElem?_append_left hi]
-          · rw [if_neg hi]
+          · rw [ite_eq_left hi, List.getElem?_append_left hi]
+          · rw [ite_eq_right hi]
             have hi' := Nat.not_lt.mp hi
             rw [List.getElem?_append_right hi', List.getElem?_drop,
               p.windowGroups_map_getD c k j _ (by omega),
@@ -626,7 +627,7 @@ theorem local_step (t : ℕ) (c : p.tm.Cfg) (ht : t < p.horizon) (hc : p.Inv t c
               cellValue_of_le _ _ _ _ (by omega)]
             congr 2
             omega
-    · rw [if_neg hreal]
+    · rw [ite_eq_right hreal]
       simp only [IsReal, not_and, Nat.not_lt] at hreal
       by_cases hDj : p.D ≤ j
       · have hjP := hreal hDj

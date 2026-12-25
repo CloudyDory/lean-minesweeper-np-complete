@@ -134,9 +134,9 @@ theorem stepAux_append (q : TM2.Stmt Γ Λ σ) (v : σ) (P R : ∀ k, List (Γ k
   | branch f q₁ q₂ ih₁ ih₂ =>
       simp only [TM2.stepAux]
       cases f v
-      · simp only [cond_false]
+      · simp only [Bool.cond_false]
         exact ih₂ _ _ (hyp_mono (by simp [depth]) P R h)
-      · simp only [cond_true]
+      · simp only [Bool.cond_true]
         exact ih₁ _ _ (hyp_mono (by simp [depth]) P R h)
   | goto f => rfl
   | halt => rfl
@@ -172,7 +172,7 @@ theorem stepAux_stk_mem (q : TM2.Stmt Γ Λ σ) (v : σ) (S : ∀ k, List (Γ k)
           simp only [Function.update_self, List.mem_cons] at h
           rcases h with rfl | h
           · right
-            simp only [pushable, dif_pos, List.mem_append, List.mem_map]
+            simp only [pushable, dite_eq_left, List.mem_append, List.mem_map]
             exact Or.inl ⟨v, Finset.mem_toList.mpr (Finset.mem_univ v), rfl⟩
           · left; exact h
         · rw [Function.update_of_ne (fun e => hk e.symm)] at h
@@ -198,11 +198,11 @@ theorem stepAux_stk_mem (q : TM2.Stmt Γ Λ σ) (v : σ) (S : ∀ k, List (Γ k)
   | branch f q₁ q₂ ih₁ ih₂ =>
       simp only [TM2.stepAux] at hs
       cases hfv : f v
-      · simp only [hfv, cond_false] at hs
+      · simp only [hfv, Bool.cond_false] at hs
         rcases ih₂ _ _ hs with h | h
         · left; exact h
         · right; simp [pushable, h]
-      · simp only [hfv, cond_true] at hs
+      · simp only [hfv, Bool.cond_true] at hs
         rcases ih₁ _ _ hs with h | h
         · left; exact h
         · right; simp [pushable, h]
@@ -222,12 +222,12 @@ def machineDepth : ℕ :=
 
 theorem depth_le_machineDepth (label : tm.Λ) :
     depth (tm.m label) ≤ machineDepth tm := by
-  letI := tm.ΛFin
+  let := tm.ΛFin
   exact Finset.le_sup (f := fun current => depth (tm.m current)) (Finset.mem_univ label)
 
 theorem machinePushBound_le_machineDepth :
     MachineRuntime.machinePushBound tm ≤ machineDepth tm := by
-  letI := tm.ΛFin
+  let := tm.ΛFin
   apply Finset.sup_le
   intro label _
   exact (stmtPushBound_le_depth _).trans (depth_le_machineDepth tm label)
@@ -238,7 +238,7 @@ noncomputable def labels : List tm.Λ :=
   Finset.univ.toList
 
 theorem mem_labels (label : tm.Λ) : label ∈ labels tm := by
-  letI := tm.ΛFin
+  let := tm.ΛFin
   exact Finset.mem_toList.mpr (Finset.mem_univ label)
 
 /-- All internal states of a bundled machine as a list. -/
@@ -247,7 +247,7 @@ noncomputable def states : List tm.σ :=
   Finset.univ.toList
 
 theorem mem_states (state : tm.σ) : state ∈ states tm := by
-  letI := tm.σFin
+  let := tm.σFin
   exact Finset.mem_toList.mpr (Finset.mem_univ state)
 
 /-- All stack indices of a bundled machine as a list. -/
@@ -256,11 +256,11 @@ noncomputable def stackList : List tm.K :=
   Finset.univ.toList
 
 theorem mem_stackList (k : tm.K) : k ∈ stackList tm := by
-  letI := tm.kFin
+  let := tm.kFin
   exact Finset.mem_toList.mpr (Finset.mem_univ k)
 
 theorem stackList_nodup : (stackList tm).Nodup := by
-  letI := tm.kFin
+  let := tm.kFin
   exact Finset.nodup_toList _
 
 /-- The whole input alphabet, available on the input stack only. -/
@@ -270,7 +270,7 @@ noncomputable def inputSymbols (k : tm.K) : List (tm.Γ k) :=
   else []
 
 theorem mem_inputSymbols (s : tm.Γ tm.k₀) : s ∈ inputSymbols tm tm.k₀ := by
-  letI := tm.Γk₀Fin
+  let := tm.Γk₀Fin
   simp [inputSymbols]
 
 /-- Extra symbols placed on the output stack only. -/
@@ -310,7 +310,7 @@ theorem step_stk_mem (extra : List (tm.Γ tm.k₁)) (cfg next : tm.Cfg)
     (hstep : tm.step cfg = some next)
     (hcfg : ∀ k, ∀ s ∈ cfg.stk k, s ∈ symbols tm extra k) :
     ∀ k, ∀ s ∈ next.stk k, s ∈ symbols tm extra k := by
-  letI := tm.σFin
+  let := tm.σFin
   cases cfg with
   | mk label state contents =>
       cases label with

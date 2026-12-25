@@ -107,10 +107,10 @@ theorem liftLeftControl_stepAux {Γ₀ Γ₁ Γ₂ : Type}
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
       · simpa only [liftLeftControlStmt, TM2.stepAux,
-          leftStateValue_leftState, h, cond_true] using
+          leftStateValue_leftState, h, Bool.cond_true] using
           ihYes state contents
       · simpa only [liftLeftControlStmt, TM2.stepAux,
-          leftStateValue_leftState, h, cond_false] using
+          leftStateValue_leftState, h, Bool.cond_false] using
           ihNo state contents
   | goto next =>
       rfl
@@ -266,10 +266,10 @@ theorem liftLeftThenTransfer_stepAux {Γ₀ Γ₁ Γ₂ : Type}
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
       · simpa only [liftLeftThenTransferStmt, TM2.stepAux,
-          leftStateValue_leftState, h, cond_true] using
+          leftStateValue_leftState, h, Bool.cond_true] using
           ihYes state contents
       · simpa only [liftLeftThenTransferStmt, TM2.stepAux,
-          leftStateValue_leftState, h, cond_false] using
+          leftStateValue_leftState, h, Bool.cond_false] using
           ihNo state contents
   | goto next =>
       rfl
@@ -458,10 +458,10 @@ theorem liftRightControl_stepAux {Γ₀ Γ₁ Γ₂ : Type}
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
       · simpa only [liftRightControlStmt, TM2.stepAux,
-          rightStateValue_rightState, h, cond_true] using
+          rightStateValue_rightState, h, Bool.cond_true] using
           ihYes state contents
       · simpa only [liftRightControlStmt, TM2.stepAux,
-          rightStateValue_rightState, h, cond_false] using
+          rightStateValue_rightState, h, Bool.cond_false] using
           ihNo state contents
   | goto next =>
       rfl
@@ -596,10 +596,10 @@ theorem liftRightThenHalt_stepAux {Γ₀ Γ₁ Γ₂ : Type}
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
       · simpa only [liftRightThenHaltStmt, TM2.stepAux,
-          rightStateValue_rightState, h, cond_true] using
+          rightStateValue_rightState, h, Bool.cond_true] using
           ihYes state contents
       · simpa only [liftRightThenHaltStmt, TM2.stepAux,
-          rightStateValue_rightState, h, cond_false] using
+          rightStateValue_rightState, h, Bool.cond_false] using
           ihNo state contents
   | goto next =>
       rfl

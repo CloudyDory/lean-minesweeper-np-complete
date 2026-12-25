@@ -766,9 +766,9 @@ theorem liftScratch_stepAux {Γ₀ Γ₁ Γ₂ Λ σ : Type}
         ih (update state) contents
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
-      · simpa only [liftScratchStmt, TM2.stepAux, h, cond_true] using
+      · simpa only [liftScratchStmt, TM2.stepAux, h, Bool.cond_true] using
           ihYes state contents
-      · simpa only [liftScratchStmt, TM2.stepAux, h, cond_false] using
+      · simpa only [liftScratchStmt, TM2.stepAux, h, Bool.cond_false] using
           ihNo state contents
   | goto next =>
       rfl

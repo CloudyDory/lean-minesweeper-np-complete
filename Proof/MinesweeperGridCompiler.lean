@@ -19,10 +19,9 @@ is `true`.  This scan grid is manifestly planar (there are no crossings), has
 `formula.length × (unary encoding length + 1)` intersections, and its
 satisfiability is proved equivalent to `Formula.Satisfiable`.
 
-`formulaGrid` is the concrete primitive-`Tile` rectangle with the reserved
-macro dimensions and placeholder empty blocks.  The only remaining layout step
-is replacing each `scanUpdate` macro block by its fixed primitive-tile
-realization and composing the local boundary relations.
+Each scan cell is realized by one fixed `84 × 84` macro block; the concrete
+primitive-tile realization and the global flattening theorem live in
+`Proof.MinesweeperGridBlocks` and `Proof.MinesweeperGridBlockCompiler`.
 -/
 
 namespace MinesweeperGrid
@@ -70,7 +69,7 @@ theorem exists_negative_of_hasNegativeAt {clause : Clause ℕ} {j : Nat}
   cases literal with
   | positive v => simp at hlit
   | negative v =>
-      simp only [literalVar, Literal.var, Bool.and_eq_true, decide_eq_true_eq] at hlit
+      simp only [literalVar, Literal.var, Bool.and_eq_true] at hlit
       exact ⟨v, hmem, of_decide_eq_true hlit.1⟩
 
 theorem exists_positive_of_hasPositiveAt {clause : Clause ℕ} {j : Nat}
@@ -81,7 +80,7 @@ theorem exists_positive_of_hasPositiveAt {clause : Clause ℕ} {j : Nat}
   obtain ⟨literal, hmem, hlit⟩ := h
   cases literal with
   | positive v =>
-      simp only [literalVar, Literal.var, Bool.and_eq_true, decide_eq_true_eq] at hlit
+      simp only [literalVar, Literal.var, Bool.and_eq_true] at hlit
       exact ⟨v, hmem, of_decide_eq_true hlit.1⟩
   | negative v => simp at hlit
 
@@ -137,8 +136,8 @@ theorem encodeClause_length_le_encode {clause : Clause ℕ} {formula : Formula �
       rcases List.mem_cons.mp h with rfl | hrest
       · simp [CNF.Unary.encode, List.flatMap_cons]
       · have hle := ih hrest
-        simp only [CNF.Unary.encode, List.flatMap_cons, List.append_assoc,
-          List.length_append, List.length_cons] at hle ⊢
+        simp only [CNF.Unary.encode, List.flatMap_cons, 
+          List.length_append] at hle ⊢
         omega
 
 theorem literalVar_lt_unarySize {formula : Formula ℕ} {clause : Clause ℕ}
@@ -178,7 +177,7 @@ theorem list_any_or (l : List α) (p q : α → Bool) :
       cases hq : l.any q with
       | true =>
           obtain ⟨x, hx, hqx⟩ := List.any_eq_true.mp hq
-          simp only [Bool.false_or, Bool.true_or]
+          simp only [Bool.false_or]
           rw [List.any_eq_true]
           exact ⟨x, hx, by simp [hqx]⟩
       | false =>
@@ -218,11 +217,11 @@ theorem clause_eval_eq_any_range (clause : Clause ℕ) (a : Nat → Bool) (bound
               (fun j => decide (literalVar literal = j) && literal.eval a) =
             literal.eval a := by
         cases hv : literal.eval a with
-        | false => simp [hv]
+        | false => simp []
         | true =>
           rw [List.any_eq_true]
           refine ⟨literalVar literal, List.mem_range.mpr hlit, ?_⟩
-          simp [hv]
+          simp []
       rw [hsingle]
       simp [Clause.eval]
 
@@ -230,21 +229,6 @@ theorem getD_mem_of_lt {α : Type} (l : List α) {i : Nat} (hi : i < l.length)
     (d : α) : l.getD i d ∈ l := by
   rw [List.getD_eq_getElem l d hi]
   exact List.getElem_mem hi
-
-/-- A macro tile in the planar clause-scan grid. -/
-inductive ScanTile
-  | scanUpdate
-  deriving DecidableEq, Repr
-
-/-- A rectangular grid of abstract scan cells. -/
-structure ScanGrid (rows cols : Nat) where
-  tile : Fin rows → Fin cols → ScanTile
-
-/-- The planar scan layout of a CNF formula: one row per clause and one column
-per possible variable index plus a final identity column. -/
-def formulaScanGrid (formula : Formula ℕ) :
-    ScanGrid formula.length (formulaUnarySize formula + 1) where
-  tile := fun _ _ => .scanUpdate
 
 /-- Boundary column assignment and internal row states of a scan grid. -/
 structure ScanWitness (formula : Formula ℕ) where
@@ -307,11 +291,11 @@ def ofAssignment (formula : Formula ℕ) (a : Nat → Bool) : ScanWitness formul
   state := fun i k =>
     (List.range k.val).any
       (fun j => columnEval (formula.getD i.val []) j
-        (fun v => if h : v < formulaUnarySize formula + 1 then a v else false))
+        (fun v => if _h : v < formulaUnarySize formula + 1 then a v else false))
 
 theorem assign_ofAssignment (formula : Formula ℕ) (a : Nat → Bool) :
     (ofAssignment formula a).assign =
-      fun v => if h : v < formulaUnarySize formula + 1 then a v else false := by
+      fun v => if _h : v < formulaUnarySize formula + 1 then a v else false := by
   funext v
   simp only [assign, ofAssignment]
 
@@ -406,54 +390,5 @@ theorem formulaScan_satisfiable_iff (formula : Formula ℕ) :
 theorem formulaScanGrid_satisfiable_iff (formula : Formula ℕ) :
     FormulaScanSatisfiable formula ↔ formula.Satisfiable :=
   formulaScan_satisfiable_iff formula
-
-/-- Fixed stride of one scan-macro realization block in primitive tiles. -/
-def formulaGridStride : Nat := 128
-
-/-- Reserved primitive-grid height of the formula compiler. -/
-def formulaGridRows (formula : Formula ℕ) : Nat :=
-  formulaGridStride * (formula.length + 1)
-
-/-- Reserved primitive-grid width of the formula compiler. -/
-def formulaGridCols (formula : Formula ℕ) : Nat :=
-  formulaGridStride * (formulaUnarySize formula + 2)
-
-/-- Concrete rectangular primitive-tile grid for a formula.  The dimensions
-already reserve one fixed-size block for every scan cell; blocks are currently
-filled with `empty` until the fixed scan-cell macro is substituted. -/
-def formulaGrid (formula : Formula ℕ) :
-    Grid (formulaGridRows formula) (formulaGridCols formula) where
-  tile := fun _ _ => .empty
-
-/-- The all-inactive assignment satisfies the placeholder primitive grid. -/
-theorem formulaGrid_satisfiable (formula : Formula ℕ) :
-    (formulaGrid formula).Satisfiable := by
-  refine ⟨fun _ _ => { top := false, right := false, bottom := false, left := false }, ?_⟩
-  simp [Grid.Satisfies, Grid.LocalOK, Grid.GapsOK, Grid.HGapOK, Grid.VGapOK,
-    formulaGrid, Tile.rel, Tile.active]
-
-theorem formulaGrid_rows_le (formula : Formula ℕ) :
-    formulaGridRows formula ≤ 128 * (formulaUnarySize formula + 1) := by
-  have hlen := formula_length_le_unarySize formula
-  unfold formulaGridRows formulaGridStride
-  omega
-
-theorem formulaGrid_cols_eq (formula : Formula ℕ) :
-    formulaGridCols formula = 128 * (formulaUnarySize formula + 2) := rfl
-
-/-- Explicit quadratic bound in the unary input size. -/
-theorem formulaGrid_size_le_polynomial (formula : Formula ℕ) :
-    formulaGridRows formula * formulaGridCols formula ≤
-      32768 * (formulaUnarySize formula + 1) ^ 2 := by
-  have hlen := formula_length_le_unarySize formula
-  unfold formulaGridRows formulaGridCols formulaGridStride
-  nlinarith [Nat.zero_le (formulaUnarySize formula + 1)]
-
-/-- The abstract scan layout also has quadratic area in the unary input size. -/
-theorem formulaScanGrid_size_le_polynomial (formula : Formula ℕ) :
-    formula.length * (formulaUnarySize formula + 1) ≤
-      (formulaUnarySize formula + 1) ^ 2 := by
-  have hlen := formula_length_le_unarySize formula
-  nlinarith [Nat.zero_le (formulaUnarySize formula + 1)]
 
 end MinesweeperGrid

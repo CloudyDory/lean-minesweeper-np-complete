@@ -275,10 +275,10 @@ theorem liftPairReductionThenOutput_stepAux {Γ₀ Γ₁ Δ : Type}
       by_cases h : test state
       · simpa only [liftPairReductionThenOutputStmt, TM2.stepAux,
           pairReductionOutputReductionStateValue_reduction, h,
-          cond_true] using ihYes state workingContents
+          Bool.cond_true] using ihYes state workingContents
       · simpa only [liftPairReductionThenOutputStmt, TM2.stepAux,
           pairReductionOutputReductionStateValue_reduction, h,
-          cond_false] using ihNo state workingContents
+          Bool.cond_false] using ihNo state workingContents
   | goto next =>
       rfl
   | halt =>
@@ -413,10 +413,10 @@ theorem liftPairOutputTransferControl_stepAux {Γ₀ Γ₁ Δ : Type}
       by_cases h : test state
       · simpa only [liftPairOutputTransferControlStmt, TM2.stepAux,
           pairReductionOutputTransferStateValue_transfer, h,
-          cond_true] using ihYes state contents
+          Bool.cond_true] using ihYes state contents
       · simpa only [liftPairOutputTransferControlStmt, TM2.stepAux,
           pairReductionOutputTransferStateValue_transfer, h,
-          cond_false] using ihNo state contents
+          Bool.cond_false] using ihNo state contents
   | goto next =>
       rfl
   | halt =>

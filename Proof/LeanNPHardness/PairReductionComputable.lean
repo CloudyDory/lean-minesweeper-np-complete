@@ -35,7 +35,7 @@ def pairReductionComputable {α β certificate : Type}
     have evals := run.evals_in_steps
     simp only [run, source, privateOutput, PairEncoding.finEncoding,
       List.map_map] at evals ⊢
-    simp [Function.comp_def, flip] at evals ⊢
+    simp [Function.comp_def] at evals ⊢
     exact evals
 
 /-- Function-level specialization preserves the exact step count, measured in

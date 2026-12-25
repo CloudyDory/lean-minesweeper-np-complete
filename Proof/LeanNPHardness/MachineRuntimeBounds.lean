@@ -69,9 +69,9 @@ theorem stepAux_stack_length_le {K : Type} {Γ : K → Type} {Λ σ : Type}
   | branch test left right leftIH rightIH =>
       simp only [TM2.stepAux, stmtPushBound]
       by_cases h : test state
-      · simp only [h, cond_true]
+      · simp only [h, Bool.cond_true]
         exact (leftIH state contents).trans (Nat.add_le_add_left (Nat.le_max_left _ _) _)
-      · simp only [h, cond_false]
+      · simp only [h, Bool.cond_false]
         exact (rightIH state contents).trans (Nat.add_le_add_left (Nat.le_max_right _ _) _)
   | goto label => simp [stmtPushBound]
   | halt => simp [stmtPushBound]
@@ -85,7 +85,7 @@ def machinePushBound (tm : FinTM2) : ℕ :=
 /-- Every machine statement is bounded by the machine-wide push constant. -/
 theorem stmtPushBound_le_machinePushBound (tm : FinTM2) (label : tm.Λ) :
     stmtPushBound (tm.m label) ≤ machinePushBound tm := by
-  letI := tm.ΛFin
+  let := tm.ΛFin
   exact Finset.le_sup (f := fun current => stmtPushBound (tm.m current))
     (Finset.mem_univ label)
 
@@ -187,7 +187,7 @@ theorem outputsInTime_output_length_le (tm : FinTM2)
       (((initList tm input).stk tm.k₁).length) ≤ input.length := by
     unfold initList
     by_cases h : tm.k₁ = tm.k₀
-    · simpa only [h, dif_pos] using
+    · simpa only [h, dite_eq_left] using
         Nat.le_of_eq (transported_list_length tm.Γ h input)
     · simp [h]
   have relaxedBound :

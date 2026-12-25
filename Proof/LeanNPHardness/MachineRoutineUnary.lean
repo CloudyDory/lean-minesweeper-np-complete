@@ -26,6 +26,7 @@ theorem work_ne {a b : WorkName} (h : a ≠ b) : GStack.work a ≠ GStack.work b
 def copyWork (src dst scr : WorkName) : GRoutine Γx :=
   copyAll (Γ := GAlphabet Γx) (.work src) (.work dst) (.work scr) id id id .mark .mark .mark
 
+omit [DecidableEq Γx] [Fintype Γx] in
 theorem copyWork_exits (src dst scr : WorkName) (hsd : src ≠ dst) (hss : src ≠ scr)
     (hds : dst ≠ scr) (S : Stacks (GAlphabet Γx)) (hscr : S (.work scr) = []) :
     (copyWork (Γx := Γx) src dst scr).Exits S (4 * (S (.work src)).length + 2)
@@ -46,9 +47,10 @@ def mulStacks (a acc bc : WorkName) (S : Stacks (GAlphabet Γx)) (y : ℕ) (i : 
   Function.update (Function.update S (.work bc) (marks (y - i))) (.work acc)
     ((List.replicate i (S (.work a))).flatten ++ S (.work acc))
 
+omit [DecidableEq Γx] [Fintype Γx] in
 theorem mulInto_exits (a b acc scr bc : WorkName)
-    (hab : a ≠ b) (haacc : a ≠ acc) (has : a ≠ scr) (habc : a ≠ bc)
-    (hbacc : b ≠ acc) (hbs : b ≠ scr) (hbbc : b ≠ bc)
+    (_hab : a ≠ b) (haacc : a ≠ acc) (has : a ≠ scr) (habc : a ≠ bc)
+    (_hbacc : b ≠ acc) (hbs : b ≠ scr) (hbbc : b ≠ bc)
     (haccs : acc ≠ scr) (haccbc : acc ≠ bc) (hsbc : scr ≠ bc)
     (S : Stacks (GAlphabet Γx)) (y : ℕ) (hb : S (.work b) = marks y)
     (hscr : S (.work scr) = []) (hbc : S (.work bc) = []) :

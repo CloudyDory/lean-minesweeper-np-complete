@@ -301,10 +301,10 @@ private theorem liftRightThenHalt_stepAux_preserving_left {Γ₀ Γ₁ Γ₂ : T
   | branch test yes no ihYes ihNo =>
       by_cases h : test state
       · simpa only [liftRightThenHaltStmt, TM2.stepAux,
-          rightStateValue_rightState, h, cond_true] using
+          rightStateValue_rightState, h, Bool.cond_true] using
           ihYes state rightContents
       · simpa only [liftRightThenHaltStmt, TM2.stepAux,
-          rightStateValue_rightState, h, cond_false] using
+          rightStateValue_rightState, h, Bool.cond_false] using
           ihNo state rightContents
   | goto next =>
       rfl
